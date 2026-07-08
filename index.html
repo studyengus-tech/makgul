@@ -3,298 +3,394 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>증평탁주 팩토리 — 양조장 시뮬레이션</title>
+<title>증평탁주 스마트 양조장 ERP</title>
 <style>
 :root{
-  --panel:rgba(24,20,16,.86);
-  --panel-border:rgba(255,255,255,.1);
-  --txt:#f3efe8; --txt-dim:#a89f92;
-  --accent:#d9903f; --accent-soft:rgba(217,144,63,.22);
-  --brew:#e8c37a; --danger:#e5484d; --ok:#4fc98a;
-  --chip:#2e2823;
-  --r:14px;
-  font-size:14px;
+  --bg:#f4efe4; --panel:rgba(252,250,244,.94); --panel2:#ffffff; --card:#ffffff;
+  --line:rgba(60,50,35,.12); --txt:#2b2620; --dim:#8a8072; --faint:#b3a894;
+  --accent:#e8a13c; --accent-d:#c9821f; --accent2:#f2c26b; --blue:#3f7fd6; --ok:#3aa96c; --red:#d64545; --purple:#8d7bd6;
+  --r:16px; font-size:14px;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden}
-body{font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:#b9d3a8;color:var(--txt)}
+body{font-family:'Pretendard',-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:#a8c49b;color:var(--txt)}
 canvas#world{position:fixed;inset:0;display:block;touch-action:none}
-
 .glass{background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border:1px solid var(--panel-border);border-radius:var(--r);box-shadow:0 10px 32px rgba(0,0,0,.35)}
-button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
-input,select{font:inherit;color:var(--txt);background:#241f1a;border:1px solid var(--panel-border);
-  border-radius:10px;padding:9px 12px;width:100%;outline:none}
+  border:1px solid var(--line);border-radius:var(--r);box-shadow:0 10px 30px rgba(60,45,20,.18)}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;border-radius:10px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input,select{font:inherit;color:var(--txt);background:#fff;border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;width:100%;outline:none;min-height:42px}
 input:focus,select:focus{border-color:var(--accent)}
-::placeholder{color:#6d655a}
+::placeholder{color:#bdb4a4}
 table{width:100%;border-collapse:collapse;font-size:.8rem}
-th,td{padding:6px 8px;text-align:right;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}
-th{color:var(--txt-dim);font-weight:500;position:sticky;top:0;background:#1d1915}
+th,td{padding:7px 9px;text-align:right;border-bottom:1px solid rgba(60,50,35,.08);white-space:nowrap}
+th{color:var(--dim);font-weight:600;position:sticky;top:0;background:#f7f3ea;z-index:1}
 th:first-child,td:first-child{text-align:left}
+tbody tr:nth-child(even){background:rgba(60,50,35,.03)}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:600}
+.b-in{background:#e2f4e9;color:#1f7a48}.b-out{background:#fbe4e4;color:#b03030}
+.b-rt{background:#e3edfb;color:#2b5fae}.b-etc{background:#ece7fa;color:#5d4bb0}
+.num{font-variant-numeric:tabular-nums}
 
-/* ── 상단 바 ── */
-#topbar{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:30;
+#topbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:30;
   display:flex;align-items:center;gap:8px;padding:8px 12px;max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
 #topbar::-webkit-scrollbar{display:none}
-.dept-chip{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
-  background:var(--chip);font-size:.85rem;white-space:nowrap;flex-shrink:0;cursor:pointer}
-.dept-chip .dot{width:8px;height:8px;border-radius:50%}
-.tb-btn{padding:6px 13px;border-radius:999px;background:#3a332c;font-size:.85rem;white-space:nowrap;flex-shrink:0}
-#clock,#kpiSales{font-variant-numeric:tabular-nums;padding:6px 12px;border-radius:999px;background:var(--chip);
-  font-size:.85rem;white-space:nowrap;flex-shrink:0}
-#speedBtn{background:var(--accent-soft);outline:1px solid var(--accent)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;white-space:nowrap;padding-right:2px}
+.lvl{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#3d67d6,#20337a);
+  color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.62rem;line-height:1;border:2px solid #f2c26b}
+.lvl b{font-size:.78rem}
+.chip{display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;
+  background:#f1ead9;font-size:.84rem;white-space:nowrap;flex-shrink:0;cursor:pointer;font-weight:600}
+.chip .dot{width:8px;height:8px;border-radius:50%}
+.chip.money{background:#22301f;color:#ffd873}
+.chip.mission{background:#e2f4e9;color:#1f7a48}
+.tb-btn{padding:7px 13px;border-radius:999px;background:#f1ead9;font-size:.84rem;white-space:nowrap;flex-shrink:0;font-weight:600}
+#speedBtn{background:#fdf1d9;outline:1.5px solid var(--accent)}
+.num-chip{font-variant-numeric:tabular-nums;padding:7px 13px;border-radius:999px;background:#f1ead9;font-size:.84rem;white-space:nowrap;flex-shrink:0;font-weight:600}
 
-/* ── 좌측 현황 패널 ── */
-#hud{position:fixed;top:64px;left:10px;bottom:86px;width:262px;z-index:20;
-  display:flex;flex-direction:column;padding:14px;gap:10px;transition:transform .25s;overflow-y:auto}
-#hud h2{font-size:.98rem;display:flex;align-items:center;gap:8px}
-.hud-sec{font-size:.78rem;color:var(--txt-dim);margin-top:2px}
-.tank-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;
-  background:rgba(255,255,255,.04);font-size:.83rem;cursor:pointer}
-.tank-item:active{background:var(--accent-soft)}
+#hud{position:fixed;top:66px;left:12px;bottom:104px;width:266px;z-index:20;
+  display:flex;flex-direction:column;padding:14px;gap:9px;transition:transform .25s;overflow-y:auto}
+#hud h2{font-size:.95rem;display:flex;align-items:center;gap:7px}
+.sec{font-size:.74rem;color:var(--dim);margin-top:4px;letter-spacing:.03em;font-weight:700}
+.todo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:.8rem;line-height:1.5;display:flex;gap:8px;align-items:flex-start;cursor:pointer;box-shadow:0 2px 6px rgba(60,45,20,.06)}
+.todo:active{background:#fdf1d9}
+.todo .ic{font-size:1rem;line-height:1.4}
+.tank-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;
+  background:var(--card);border:1px solid var(--line);font-size:.82rem;cursor:pointer;min-height:38px}
+.tank-item:active{background:#fdf1d9}
 .tank-item .st{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-.tank-item .pct{margin-left:auto;color:var(--txt-dim);font-size:.76rem;font-variant-numeric:tabular-nums}
-.mat-row{display:flex;justify-content:space-between;font-size:.8rem;padding:4px 2px}
+.tank-item .pct{margin-left:auto;color:var(--dim);font-size:.75rem;font-variant-numeric:tabular-nums}
+.mat-row{display:flex;justify-content:space-between;font-size:.79rem;padding:4px 2px}
 .mat-row span:last-child{font-variant-numeric:tabular-nums}
-.mat-row.low span{color:#ff9d9d}
-.warnbox{background:rgba(229,72,77,.15);border:1px solid rgba(229,72,77,.4);border-radius:10px;
-  padding:8px 10px;font-size:.78rem;line-height:1.5;display:none}
+.mat-row.low span{color:#c22f2f;font-weight:700}
+.room-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.room{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.room .rl{font-size:.67rem;color:var(--dim)}
+.room .rv{font-size:.95rem;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px}
 
-/* ── 우측 상세 패널 ── */
-#detail{position:fixed;top:64px;right:10px;width:300px;max-height:calc(100% - 160px);z-index:21;
+#detail{position:fixed;top:66px;right:12px;width:312px;max-height:calc(100% - 190px);z-index:21;
   display:none;flex-direction:column;padding:16px;gap:10px;overflow-y:auto}
 #detail.show{display:flex}
 #detail .head{display:flex;align-items:center;gap:10px}
-#detail .avatar{width:44px;height:44px;border-radius:12px;background:linear-gradient(145deg,#4a3d2c,#2b241c);
+#detail .avatar{width:44px;height:44px;border-radius:12px;background:linear-gradient(145deg,#f2c26b,#e8a13c);
   display:flex;align-items:center;justify-content:center;font-size:1.3rem}
-#detail .close{margin-left:auto;color:var(--txt-dim);font-size:1.2rem;padding:4px 8px}
-.kv{display:flex;justify-content:space-between;font-size:.85rem;padding:3px 0}
-.kv span:first-child{color:var(--txt-dim)}
-.kv b{font-variant-numeric:tabular-nums}
-.pbar{height:8px;background:#241f1a;border-radius:4px;overflow:hidden}
-.pbar i{display:block;height:100%;background:linear-gradient(90deg,#d9903f,#e8c37a);border-radius:4px;transition:width .4s}
-.btn-primary{background:var(--accent);border-radius:10px;padding:10px;font-weight:600;color:#1c1610}
-.btn-ghost{background:var(--chip);border-radius:10px;padding:10px}
-.btn-danger{background:var(--danger);border-radius:10px;padding:10px;font-weight:600}
-.row2{display:flex;gap:8px}
-.row2>*{flex:1}
-#dLog{background:#1b1712;border-radius:10px;padding:10px;font-size:.78rem;line-height:1.7;
-  max-height:150px;overflow-y:auto;color:var(--txt-dim)}
+#detail .close{margin-left:auto;color:var(--dim);font-size:1.15rem;padding:6px 10px}
+.kv{display:flex;justify-content:space-between;font-size:.85rem;padding:3px 0;gap:10px}
+.kv span:first-child{color:var(--dim)}
+.kv b{font-variant-numeric:tabular-nums;text-align:right}
+.pbar{height:8px;background:#efe8d8;border-radius:4px;overflow:hidden}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,#e8a13c,#f2c26b);border-radius:4px;transition:width .4s}
+.btn-primary{background:var(--accent);padding:11px;font-weight:800;color:#fff}
+.btn-ghost{background:#f1ead9;padding:11px;font-weight:600}
+.btn-danger{background:var(--red);padding:11px;font-weight:800;color:#fff}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+#dLog{background:#f7f3ea;border-radius:12px;padding:10px;font-size:.77rem;line-height:1.7;
+  max-height:150px;overflow-y:auto;color:var(--dim)}
 #dLog b{color:var(--txt)}
+canvas.spark{width:100%;height:76px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.mcard .mrow{display:flex;justify-content:space-between;font-size:.78rem;padding:3px 0;font-variant-numeric:tabular-nums}
+.mcard .mrow span:first-child{color:var(--dim)}
 
-/* ── 하단 액션 바 ── */
-#actionBar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:25;
-  display:flex;gap:8px;padding:10px;max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
+#actionBar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:25;
+  display:flex;gap:6px;padding:8px 10px;max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
 #actionBar::-webkit-scrollbar{display:none}
-.act{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 16px;
-  border-radius:12px;background:var(--chip);font-size:.8rem;white-space:nowrap}
-.act:active{background:var(--accent-soft)}
-.act .ico{font-size:1.25rem}
-.act.main{background:var(--accent);color:#1c1610;font-weight:700}
+.act{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 13px;
+  border-radius:14px;background:transparent;font-size:.76rem;white-space:nowrap;min-width:62px;font-weight:700;color:#5c5344}
+.act:active,.act.on{background:#f1ead9;color:var(--txt)}
+.act .ico{font-size:1.35rem}
+.act.main{background:#fdf1d9;outline:1.5px solid var(--accent);color:var(--txt)}
 
-/* ── 피드 ── */
-#feed{position:fixed;right:12px;bottom:96px;z-index:15;display:flex;flex-direction:column-reverse;gap:6px;
-  max-width:290px;pointer-events:none}
-.feed-item{background:var(--panel);border:1px solid var(--panel-border);border-radius:10px;
-  padding:8px 12px;font-size:.8rem;line-height:1.5;animation:fadein .3s;backdrop-filter:blur(10px)}
+#feed{position:fixed;right:12px;bottom:112px;z-index:15;display:flex;flex-direction:column-reverse;gap:6px;max-width:300px}
+.feed-item{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:9px 12px;font-size:.8rem;line-height:1.5;animation:fadein .3s;backdrop-filter:blur(10px);box-shadow:0 4px 12px rgba(60,45,20,.12)}
+.feed-item .lnk{color:var(--accent-d);text-decoration:underline;cursor:pointer;margin-left:6px}
 @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
 
-/* ── 모달 ── */
-.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none;align-items:center;justify-content:center}
+#advBanner{position:fixed;right:12px;bottom:14px;z-index:26;display:none;align-items:center;gap:10px;
+  padding:12px 14px;max-width:340px}
+#advBanner.show{display:flex}
+#advBanner .bi{font-size:1.4rem}
+#advBanner .bt{font-size:.82rem;line-height:1.45;flex:1}
+#advBanner .bt b{display:block;font-size:.86rem}
+#advBanner .cta{background:var(--ok);color:#fff;font-weight:800;padding:9px 14px;border-radius:10px;white-space:nowrap}
+
+.modal-bg{position:fixed;inset:0;background:rgba(40,32,20,.45);z-index:60;display:none;align-items:center;justify-content:center}
 .modal-bg.show{display:flex}
-.modal{width:min(430px,calc(100% - 28px));padding:20px;display:flex;flex-direction:column;gap:11px;max-height:86vh;overflow-y:auto}
+.modal{width:min(450px,calc(100% - 24px));padding:20px;display:flex;flex-direction:column;gap:11px;max-height:88vh;overflow-y:auto}
 .modal h3{font-size:1.05rem}
-.modal .sub{font-size:.8rem;color:var(--txt-dim);line-height:1.6}
-.field label{display:block;font-size:.78rem;color:var(--txt-dim);margin-bottom:5px}
-.calc{background:#1b1712;border-radius:10px;padding:10px 12px;font-size:.8rem;line-height:1.7;color:var(--txt-dim)}
-.calc b{color:var(--brew)}
+.modal .sub{font-size:.8rem;color:var(--dim);line-height:1.65}
+.field label{display:block;font-size:.77rem;color:var(--dim);margin-bottom:5px;font-weight:700}
+.calc{background:#f7f3ea;border-radius:12px;padding:10px 12px;font-size:.8rem;line-height:1.75;color:var(--dim)}
+.calc b{color:var(--accent-d)}
+.warnline{background:#fbe9e4;border:1px solid #eec4b8;border-radius:10px;padding:8px 11px;font-size:.78rem;color:#a33c1f;line-height:1.55}
+.seg{display:flex;background:#f1ead9;border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;padding:9px 0;font-size:.8rem;color:var(--dim);border-radius:8px;font-weight:700}
+.seg button.on{background:var(--accent);color:#fff}
 
-/* ── 장부(전체 화면) ── */
-#ledger{position:fixed;inset:0;z-index:50;background:rgba(15,12,9,.97);display:none;flex-direction:column}
-#ledger.show{display:flex}
-#ledger .lhead{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--panel-border);overflow-x:auto}
-#ledger .lhead h2{font-size:1.05rem;margin-right:8px;white-space:nowrap}
-.ltab{padding:7px 14px;border-radius:999px;background:var(--chip);font-size:.85rem;white-space:nowrap}
-.ltab.on{background:var(--accent);color:#1c1610;font-weight:700}
-#ledger .lclose{margin-left:auto;font-size:1.3rem;padding:4px 10px;color:var(--txt-dim)}
-#lbody{flex:1;overflow-y:auto;padding:16px}
-.kpi-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.kpi{flex:1;min-width:130px;background:var(--chip);border-radius:12px;padding:12px 14px}
-.kpi .lab{font-size:.74rem;color:var(--txt-dim)}
-.kpi .val{font-size:1.15rem;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
-.tbl-wrap{background:#1d1915;border-radius:12px;overflow:auto;max-height:56vh}
-canvas.chart{width:100%;background:#1d1915;border-radius:12px;margin-bottom:12px}
-.empty{color:var(--txt-dim);font-size:.85rem;padding:24px;text-align:center}
+#erp{position:fixed;inset:0;z-index:50;background:#f4efe4;display:none;flex-direction:column}
+#erp.show{display:flex}
+#erp .ehead{display:flex;align-items:center;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;background:var(--panel)}
+#erp .ehead::-webkit-scrollbar{display:none}
+#erp .ehead h2{font-size:1rem;margin-right:6px;white-space:nowrap}
+.etab{padding:8px 14px;border-radius:999px;background:#f1ead9;font-size:.84rem;white-space:nowrap;font-weight:700;color:#6b6252}
+.etab.on{background:var(--accent);color:#fff}
+#erp .eclose{margin-left:auto;font-size:1.3rem;padding:6px 12px;color:var(--dim)}
+#ebar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--panel)}
+#ebar select{width:auto;min-height:36px;padding:6px 10px}
+#ebody{flex:1;overflow-y:auto;padding:14px}
+.kpi-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.kpi{flex:1;min-width:140px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 2px 8px rgba(60,45,20,.06)}
+.kpi .lab{font-size:.73rem;color:var(--dim);font-weight:700}
+.kpi .val{font-size:1.12rem;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+.tbl-wrap{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:58vh;margin-bottom:12px}
+canvas.chart{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
+.empty{color:var(--dim);font-size:.85rem;padding:26px;text-align:center}
+.h4{font-size:.88rem;margin:8px 0 8px;color:var(--accent-d);font-weight:800}
+.exp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.exp-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.exp-card b{font-size:.9rem}
+.exp-card p{font-size:.76rem;color:var(--dim);line-height:1.5;flex:1}
+.iss{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--red);border-radius:12px;padding:10px 13px;margin-bottom:8px;font-size:.83rem;line-height:1.55}
+.iss.warn{border-left-color:var(--accent)}
+.iss.ok{border-left-color:var(--ok)}
+.iss b{display:block}
 
-@media (max-width:820px){
-  #hud{transform:translateX(-110%);width:min(280px,80vw)}
+#hudToggle{display:none;position:fixed;left:12px;bottom:110px;z-index:26;width:48px;height:48px;
+  border-radius:50%;background:var(--accent);color:#fff;font-size:1.2rem;box-shadow:0 6px 18px rgba(60,45,20,.3)}
+@media (max-width:840px){
+  #hud{transform:translateX(-110%);width:min(284px,82vw)}
   #hud.show{transform:none}
-  #detail{width:min(310px,86vw)}
-  #feed{max-width:220px;bottom:104px}
+  #hudToggle{display:block}
+  #detail{width:min(316px,88vw)}
+  #feed{max-width:230px}
+  #advBanner{max-width:calc(100% - 84px);left:76px;right:12px}
 }
-#hudToggle{display:none;position:fixed;left:10px;bottom:96px;z-index:26;width:46px;height:46px;
-  border-radius:50%;background:var(--accent);color:#1c1610;font-size:1.2rem;box-shadow:0 6px 18px rgba(0,0,0,.4)}
-@media (max-width:820px){#hudToggle{display:block}}
 </style>
 </head>
 <body>
 <canvas id="world"></canvas>
 
 <div id="topbar" class="glass">
+  <div class="brand"><span class="lvl">Lv<b id="lvlNum">1</b></span>증평탁주</div>
+  <div class="chip money" id="moneyChip">🪙 <span id="moneyVal">0원</span></div>
+  <div class="chip mission" id="missionChip">오늘의 미션 <b id="missionCnt">0건</b></div>
   <div id="zoneChips" style="display:flex;gap:8px"></div>
-  <div id="clock">7/8 09:00</div>
+  <div class="num-chip" id="clock">7/8 09:00</div>
   <button class="tb-btn" id="speedBtn">▶ 1×</button>
-  <div id="kpiSales">매출 0원</div>
-  <button class="tb-btn" id="btnLedger">📒 장부</button>
-  <button class="tb-btn" id="btnGuide">? 가이드</button>
-  <button class="tb-btn" id="btnReset">↺ 초기화</button>
+  <button class="tb-btn" id="btnErp">📒 ERP 센터</button>
+  <button class="tb-btn" id="btnSet">⚙ 설정</button>
+  <button class="tb-btn" id="btnGuide">?</button>
 </div>
 
 <aside id="hud" class="glass">
-  <h2>🍶 증평탁주 현황</h2>
-  <div class="warnbox" id="warnBox"></div>
-  <div class="hud-sec">발효 탱크</div>
+  <h2>🏭 현장 요약</h2>
+  <div class="sec">할 일</div>
+  <div id="todoList" style="display:flex;flex-direction:column;gap:5px"></div>
+  <div class="sec">실별 환경 (실시간)</div>
+  <div class="room-grid" id="roomGrid"></div>
+  <div class="sec">발효 탱크</div>
   <div id="tankList" style="display:flex;flex-direction:column;gap:4px"></div>
-  <div class="hud-sec">완제품 재고</div>
+  <div class="sec">완제품</div>
   <div id="fgList"></div>
-  <div class="hud-sec">자재</div>
+  <div class="sec">자재</div>
   <div id="matList"></div>
 </aside>
-<button id="hudToggle">🍶</button>
+<button id="hudToggle">🏭</button>
 
 <aside id="detail" class="glass">
   <div class="head">
     <div class="avatar" id="dIcon">🛢</div>
     <div><div style="font-weight:700" id="dTitle">—</div>
-    <div style="font-size:.78rem;color:var(--txt-dim)" id="dSub">—</div></div>
+    <div style="font-size:.78rem;color:var(--dim)" id="dSub">—</div></div>
     <button class="close" id="dClose">✕</button>
   </div>
   <div id="dBody"></div>
 </aside>
 
 <div id="actionBar" class="glass">
-  <button class="act main" id="actBrew"><span class="ico">🍶</span>담금</button>
+  <button class="act main" id="actBrew"><span class="ico">🏺</span>담금</button>
   <button class="act" id="actBottle"><span class="ico">🍾</span>병입</button>
-  <button class="act" id="actShip"><span class="ico">🚚</span>출고·판매</button>
-  <button class="act" id="actStock"><span class="ico">📦</span>자재 입고</button>
-  <button class="act" id="actBook"><span class="ico">📒</span>장부</button>
+  <button class="act" id="actShip"><span class="ico">🚚</span>출고장</button>
+  <button class="act" id="actReturn"><span class="ico">↩️</span>반품</button>
+  <button class="act" id="actStock"><span class="ico">📦</span>자재</button>
+  <button class="act" id="actFc"><span class="ico">🔮</span>예측</button>
+  <button class="act" id="actErp2"><span class="ico">🖥️</span>ERP 센터</button>
+</div>
+
+<div id="advBanner" class="glass">
+  <span class="bi" id="abIc">🚚</span>
+  <span class="bt" id="abTxt"><b>출고 준비 완료</b>대기 중</span>
+  <button class="cta" id="abCta">처리</button>
 </div>
 
 <div id="feed"></div>
-
 <div class="modal-bg" id="modalBg"><div class="modal glass" id="modalBox"></div></div>
 
-<div id="ledger">
-  <div class="lhead">
-    <h2>📒 증평탁주 장부</h2>
-    <button class="ltab on" data-t="sales">매출 대시보드</button>
-    <button class="ltab" data-t="subul">주류 수불부</button>
-    <button class="ltab" data-t="diary">생산일지</button>
-    <button class="ltab" data-t="inv">재고 현황</button>
-    <button class="lclose" id="lClose">✕</button>
+<div id="erp">
+  <div class="ehead">
+    <h2>📒 증평탁주 ERP</h2>
+    <button class="etab on" data-t="home">대시보드</button>
+    <button class="etab" data-t="mon">모니터링</button>
+    <button class="etab" data-t="subul">수불상황표</button>
+    <button class="etab" data-t="diary">생산일지</button>
+    <button class="etab" data-t="sales">매출·반품</button>
+    <button class="etab" data-t="inv">재고</button>
+    <button class="etab" data-t="fc">사전예측</button>
+    <button class="etab" data-t="exp">내보내기</button>
+    <button class="eclose" id="eClose">✕</button>
   </div>
-  <div id="lbody"></div>
+  <div id="ebar"></div>
+  <div id="ebody"></div>
 </div>
 
 <script>
-/* ══════════ 증평탁주 기준 데이터 (실측 2026.6) ══════════ */
-const L_COST=270; // 리터당 재료비
+/* ══════ 기준 데이터 (실측 2026.6) ══════ */
+const L_COST=270, FIXED_COST=3000000, BEP=5080000;
 const PRODUCTS={
- '생 1.7L':  {size:1.7, bottle:'병 1.7L', perBox:12, cost:719,  price:1700},
- '생 1.2L':  {size:1.2, bottle:'병 1.2L', perBox:15, cost:544,  price:1350},
- '생 750ml': {size:0.75,bottle:'병 750ml',perBox:20, cost:389,  price:900},
- '인삼 750ml':{size:0.75,bottle:'병 750ml',perBox:20, cost:450,  price:1350},
- '말통 20L': {size:20,  bottle:'말통',    perBox:0,  cost:5400, price:20000},
+ '생 1.7L':{size:1.7,bottle:'병 1.7L',perBox:12,cost:719,price:1700},
+ '생 1.2L':{size:1.2,bottle:'병 1.2L',perBox:15,cost:544,price:1350},
+ '생 750ml':{size:.75,bottle:'병 750ml',perBox:20,cost:389,price:900},
+ '인삼 750ml':{size:.75,bottle:'병 750ml',perBox:20,cost:450,price:1350},
+ '말통 20L':{size:20,bottle:'말통',perBox:0,cost:5400,price:20000},
 };
-const MATS={ // 자재: [초기수량, 단위, 부족기준]
- '쌀분':[20,'포',4],'입국':[6,'포',1],'물엿':[3,'통',1],'인삼':[2000,'g',400],
+const MATS={'쌀분':[20,'포',4],'입국':[6,'포',1],'물엿':[3,'통',1],'인삼':[2000,'g',400],
  '병 1.7L':[240,'병',36],'병 1.2L':[225,'병',30],'병 750ml':[400,'병',60],
- '뚜껑':[900,'개',100],'박스':[70,'박스',10],'말통':[20,'개',3],
-};
+ '뚜껑':[900,'개',100],'박스':[70,'박스',10],'말통':[20,'개',3]};
 const CLIENTS=['벨포레','농협본점','하나로마트','증평시장','직판'];
-const FIXED_COST=3000000, BEP=5080000; // 월 고정비, 손익분기 월매출
+const SUBUL_TYPES={'생산입고':'in','판매출고':'out','반품입고':'rt','폐기출고':'out','자가소비':'etc'};
 
-/* ══════════ 공간 ══════════ */
+/* ══════ 공간 ══════ */
 const ZONES=[
- {name:'막걸리 제조',color:'#d9903f',x0:1,y0:1,x1:13,y1:12},
- {name:'병입·포장',color:'#5b9cf6',x0:15,y0:1,x1:28,y1:8},
- {name:'자재 창고',color:'#4fc98a',x0:15,y0:10,x1:28,y1:16},
+ {key:'brew',name:'발효실',color:'#d9903f',floor:'#efe4cf',x0:1,y0:1,x1:13,y1:12},
+ {key:'pack',name:'병입·포장실',color:'#5b9cf6',floor:'#dbe3ee',x0:15,y0:1,x1:28,y1:8},
+ {key:'store',name:'자재·제품 창고',color:'#4fc98a',floor:'#dde9db',x0:15,y0:10,x1:28,y1:16},
 ];
-const GRID={w:30,h:21};
-const TILE={w:64,h:32};
+const GRID={w:30,h:22};const TILE={w:64,h:32};
 const TANK_POS=[[3.5,3.5],[7.5,3.5],[11.5,3.5],[3.5,8.5],[7.5,8.5],[11.5,8.5]];
-const SHELF_POS={ // 자재 창고 선반 좌표
- '쌀분':[16.5,11],'입국':[18.5,11],'물엿':[20.5,11],'인삼':[22.5,11],
- '병 1.7L':[16.5,13.5],'병 1.2L':[18.5,13.5],'병 750ml':[20.5,13.5],
- '뚜껑':[22.5,13.5],'박스':[24.5,13.5],'말통':[26.5,13.5],
-};
-const PALLET_POS=[26,5.5]; // 완제품 팔레트
-const CONVEYOR={x0:16,x1:24,y:3.5};
-const TREES=[[0.5,14],[0.5,18],[14,0.5],[29,0.5],[29,9],[13.5,17],[20,18.5],[6,18.5]];
+const SHELF_POS={'쌀분':[16.5,11],'입국':[18.5,11],'물엿':[20.5,11],'인삼':[22.5,11],
+ '병 1.7L':[16.5,13.8],'병 1.2L':[18.5,13.8],'병 750ml':[20.5,13.8],
+ '뚜껑':[22.5,13.8],'박스':[24.5,13.8],'말통':[26.5,13.8]};
+const PALLET_POS=[26.2,5.2];
+const CONVEYOR={x0:16,x1:24.5,y:3.5};
+const ROAD_Y=19.2; // 도로(트럭)
+const TREES=[[0.4,14.5],[14,0.4],[29.4,0.4],[29.4,9],[6,17.6],[12,17.6],[23,17.6]];
 
-/* ══════════ 상태 ══════════ */
+/* ══════ 상태 ══════ */
 let tanks=TANK_POS.map((p,i)=>({id:i+1,x:p[0],y:p[1],batch:null}));
-let batches=[];     // {id,tank,type,vol,remain,startT,targetH,acid,temp,status,log[]}
-let inv={};         // 자재 재고
-let fg={};          // 완제품 재고
+let batches=[],inv={},fg={},subul=[],diary=[],sales=[],envLog=[],tankLog={};
 Object.keys(MATS).forEach(k=>inv[k]=MATS[k][0]);
 Object.keys(PRODUCTS).forEach(k=>fg[k]=0);
-let subul=[];       // 수불부 {d,type,product,qty,stock}
-let diary=[];       // 생산일지 {d,batch,text}
-let sales=[];       // {d,client,product,qty,unit,amount}
-let batchSeq=1;
-let simT=new Date(2026,6,8,9,0).getTime(); // 시뮬 시각(ms)
-let speedIdx=0; const SPEEDS=[{label:'▶ 1×',mpt:2},{label:'⏩ 30×',mpt:60},{label:'⚡ 360×',mpt:720}];
-let cam={x:0,y:0,z:1};
-let selected=null;  // {kind:'tank'|'mat'|'pallet', ...}
-let bottlingAnim=0; // 컨베이어 애니메이션 종료시각
-let workers=[];
+let rooms={brew:23.0,pack:20.0,store:17.5};
+let docSeq={BR:1,PR:1,SL:1,RT:1,IN:1,DS:1};
+let simT=new Date(2026,6,8,9,0).getTime();
+let speedIdx=0;const SPEEDS=[{label:'▶ 1×',mpt:2},{label:'⏩ 30×',mpt:60},{label:'⚡ 360×',mpt:720}];
+let cam={x:0,y:0,z:1},selected=null,bottlingAnim=0,truck={x:31,active:0};
+let lastEnvSample=0;
+let iot={url:'',on:false};
 
-const fmt=n=>n.toLocaleString('ko-KR');
-const fmtW=n=>fmt(Math.round(n))+'원';
+const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+const fmtW=n=>fmt(n)+'원';
 const fmtD=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
-const monthKey=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`};
+const fmtDate=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const monthKey=t=>fmtDate(t).slice(0,7);
+function docNo(p){const d=new Date(simT);
+  const n=`${p}-${String(d.getFullYear()).slice(2)}${String(d.getMonth()+1).padStart(2,'0')}-${String(docSeq[p]++).padStart(3,'0')}`;
+  return n;}
 
-/* ══════════ 캔버스 기본 ══════════ */
+/* ══════ 캔버스 공통 ══════ */
 const cv=document.getElementById('world'),ctx=cv.getContext('2d');
 function resize(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;
   ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
 addEventListener('resize',resize);resize();
 const iso=(x,y)=>({sx:(x-y)*TILE.w/2,sy:(x+y)*TILE.h/2});
 const toScreen=(x,y)=>{const p=iso(x,y);return{x:(p.sx+cam.x)*cam.z+innerWidth/2,y:(p.sy+cam.y)*cam.z+innerHeight/2}};
-const hexA=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`};
+const hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`};
+const mix=(h,f)=>{const n=parseInt(h.slice(1),16);
+  return `rgb(${Math.min(255,((n>>16)&255)*f)|0},${Math.min(255,((n>>8)&255)*f)|0},${Math.min(255,(n&255)*f)|0})`};
 function roundRect(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
   ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-function tilePath(x,y){const a=toScreen(x,y),b=toScreen(x+1,y),c=toScreen(x+1,y+1),d=toScreen(x,y+1);
+function tilePath(x0,y0,x1,y1){const a=toScreen(x0,y0),b=toScreen(x1,y0),c=toScreen(x1,y1),d=toScreen(x0,y1);
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();}
 function pill(x,y,text,dotColor,big){
   const fs=(big?12:11)*cam.z;
-  ctx.font=`${big?'600 ':''}${fs}px sans-serif`;
+  ctx.font=`${big?'700 ':''}${fs}px sans-serif`;
   const w=ctx.measureText(text).width+(dotColor?26:14)*cam.z,h=(big?20:18)*cam.z;
-  ctx.fillStyle='rgba(22,17,12,.86)';
-  roundRect(x-w/2,y-h/2,w,h,h/2);ctx.fill();
+  ctx.fillStyle='rgba(20,15,10,.88)';roundRect(x-w/2,y-h/2,w,h,h/2);ctx.fill();
   let tx=x-w/2+7*cam.z;
   if(dotColor){ctx.fillStyle=dotColor;ctx.beginPath();ctx.arc(x-w/2+9*cam.z,y,3.2*cam.z,0,7);ctx.fill();tx=x-w/2+16*cam.z;}
-  ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';
-  ctx.fillText(text,tx,y+.5);
+  ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(text,tx,y+.5);
 }
 
-/* ══════════ 배경·바닥 ══════════ */
+/* ══════ 사실화된 배경 ══════ */
+function drawGround(){
+  // 잔디 마당
+  ctx.fillStyle='#a8c49b';ctx.fillRect(0,0,innerWidth,innerHeight);
+  // 부지 콘크리트
+  tilePath(-0.6,-0.6,GRID.w+0.6,-0.6);
+  const a=toScreen(-0.6,-0.6),b=toScreen(GRID.w+.6,-0.6),c=toScreen(GRID.w+.6,GRID.h-4),d=toScreen(-0.6,GRID.h-4);
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();
+  ctx.fillStyle='#cfcabd';ctx.fill();
+  // 도로 (아스팔트)
+  const r1=toScreen(-2,ROAD_Y-1),r2=toScreen(GRID.w+2,ROAD_Y-1),r3=toScreen(GRID.w+2,ROAD_Y+1.4),r4=toScreen(-2,ROAD_Y+1.4);
+  ctx.beginPath();ctx.moveTo(r1.x,r1.y);ctx.lineTo(r2.x,r2.y);ctx.lineTo(r3.x,r3.y);ctx.lineTo(r4.x,r4.y);ctx.closePath();
+  ctx.fillStyle='#4a4a50';ctx.fill();
+  // 차선
+  ctx.setLineDash([14*cam.z,12*cam.z]);ctx.strokeStyle='#e8d97a';ctx.lineWidth=2*cam.z;
+  const m1=toScreen(-2,ROAD_Y+.2),m2=toScreen(GRID.w+2,ROAD_Y+.2);
+  ctx.beginPath();ctx.moveTo(m1.x,m1.y);ctx.lineTo(m2.x,m2.y);ctx.stroke();ctx.setLineDash([]);
+}
 function drawFloor(){
-  for(let y=0;y<GRID.h;y++)for(let x=0;x<GRID.w;x++){
-    const z=ZONES.find(d=>x>=d.x0&&x<=d.x1&&y>=d.y0&&y<=d.y1);
-    tilePath(x,y);
-    if(z)ctx.fillStyle=((x+y)%2)?'rgba(255,252,246,.92)':hexA(z.color,.22);
-    else ctx.fillStyle=((x+y)%2)?'#e9e5dc':'#f3f0e8';
-    ctx.fill();ctx.strokeStyle='rgba(0,0,0,.05)';ctx.lineWidth=1;ctx.stroke();
-  }
-  ZONES.forEach(d=>{
-    const p=toScreen((d.x0+d.x1)/2+.5,d.y0-.25);
-    pill(p.x,p.y,d.name,d.color,true);
+  // 존 에폭시 바닥 + 미세 격자
+  ZONES.forEach(zn=>{
+    tilePath(zn.x0,zn.y0,zn.x1+1,zn.y1+1);
+    ctx.fillStyle=zn.floor;ctx.fill();
+    ctx.strokeStyle=hexA(zn.color,.5);ctx.lineWidth=2.4*cam.z;ctx.stroke();
+    // 격자
+    ctx.strokeStyle='rgba(0,0,0,.045)';ctx.lineWidth=1;
+    for(let x=zn.x0+1;x<=zn.x1;x+=2){const s=toScreen(x,zn.y0),e=toScreen(x,zn.y1+1);
+      ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(e.x,e.y);ctx.stroke();}
+    for(let y=zn.y0+1;y<=zn.y1;y+=2){const s=toScreen(zn.x0,y),e=toScreen(zn.x1+1,y);
+      ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(e.x,e.y);ctx.stroke();}
   });
+  // 통로 안전선 (노랑)
+  ctx.strokeStyle='#e3b23c';ctx.lineWidth=2.2*cam.z;ctx.setLineDash([10*cam.z,7*cam.z]);
+  [[14,0.6,14,16.8],[14.6,9,28.9,9],[1,13.6,13.9,13.6]].forEach(l=>{
+    const s=toScreen(l[0],l[1]),e=toScreen(l[2],l[3]);
+    ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(e.x,e.y);ctx.stroke();});
+  ctx.setLineDash([]);
+}
+function drawWalls(){
+  const z=cam.z,H=64*z;
+  // 북벽 (x축 방향, y=1 뒤)
+  const wallSeg=(x0,y0,x1,y1,winN)=>{
+    const a=toScreen(x0,y0),b=toScreen(x1,y1);
+    ctx.fillStyle='#e7e2d6';
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(b.x,b.y-H);ctx.lineTo(a.x,a.y-H);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,.06)';ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y)-H,Math.abs(b.x-a.x),5*z);
+    ctx.strokeStyle='rgba(0,0,0,.12)';ctx.lineWidth=1;ctx.stroke();
+    // 창문
+    for(let i=1;i<=winN;i++){
+      const t=i/(winN+1),wx=a.x+(b.x-a.x)*t,wy=a.y+(b.y-a.y)*t-H*.62;
+      ctx.fillStyle='#9db8cd';roundRect(wx-9*z,wy,18*z,16*z,2*z);ctx.fill();
+      ctx.strokeStyle='#6d685c';ctx.strokeRect(wx-9*z,wy,18*z,16*z);
+      ctx.beginPath();ctx.moveTo(wx,wy);ctx.lineTo(wx,wy+16*z);ctx.stroke();
+    }
+  };
+  wallSeg(0.4,0.6,14.2,0.6,4);   // 발효실 북벽
+  wallSeg(14.6,0.6,29.2,0.6,4);  // 포장실 북벽
+  wallSeg(0.4,0.6,0.4,13.4,4);   // 서벽
+  // 간판
+  const sp=toScreen(7,0.6),z2=cam.z;
+  ctx.fillStyle='#26211b';roundRect(sp.x-64*z2,sp.y-H-26*z2,128*z2,22*z2,5*z2);ctx.fill();
+  ctx.strokeStyle='#d9903f';ctx.lineWidth=1.5*z2;ctx.stroke();
+  ctx.fillStyle='#e8c37a';ctx.font=`700 ${13*z2}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('증평탁주 양조장',sp.x,sp.y-H-15*z2);
+  ZONES.forEach(d=>{const p=toScreen((d.x0+d.x1)/2+.5,d.y0+.15);pill(p.x,p.y,d.name,d.color,true);});
 }
 
-/* ══════════ 발효 탱크 ══════════ */
+/* ══════ 설비 그래픽 ══════ */
 function tankStatus(t){
   if(!t.batch)return{txt:'비어있음',col:'#8d8375'};
   const b=t.batch;
@@ -304,118 +400,151 @@ function tankStatus(t){
   return{txt:b.status,col:'#5b9cf6'};
 }
 function drawTank(t){
-  const p=toScreen(t.x,t.y),z=cam.z;
-  const rx=34*z,ry=13*z,H=56*z;
-  const st=tankStatus(t);
-  // 그림자
-  ctx.fillStyle='rgba(0,0,0,.15)';ctx.beginPath();ctx.ellipse(p.x,p.y+3*z,rx*1.1,ry*1.15,0,0,7);ctx.fill();
-  // 몸통
+  const p=toScreen(t.x,t.y),z=cam.z,rx=34*z,ry=13*z,H=58*z,st=tankStatus(t);
+  ctx.fillStyle='rgba(0,0,0,.16)';ctx.beginPath();ctx.ellipse(p.x+3*z,p.y+4*z,rx*1.12,ry*1.2,0,0,7);ctx.fill();
+  // 다리 3개
+  ctx.fillStyle='#7c7f8c';
+  [[-rx*.6,0],[rx*.6,0],[0,ry*.8]].forEach(l=>ctx.fillRect(p.x+l[0]-2*z,p.y+l[1]-2*z,4*z,8*z));
+  // 스테인리스 몸통
   const g=ctx.createLinearGradient(p.x-rx,0,p.x+rx,0);
-  g.addColorStop(0,'#b9bcc8');g.addColorStop(.45,'#eceef4');g.addColorStop(1,'#a3a7b5');
+  g.addColorStop(0,'#aab0be');g.addColorStop(.3,'#f2f4f8');g.addColorStop(.42,'#ffffff');
+  g.addColorStop(.55,'#dfe3ea');g.addColorStop(1,'#969cab');
   ctx.fillStyle=g;
   ctx.beginPath();ctx.moveTo(p.x-rx,p.y-H);ctx.lineTo(p.x-rx,p.y);
   ctx.ellipse(p.x,p.y,rx,ry,0,Math.PI,0,true);
   ctx.lineTo(p.x+rx,p.y-H);ctx.closePath();ctx.fill();
-  // 뚜껑
+  // 용접 밴드 2줄
+  ctx.strokeStyle='rgba(90,95,110,.35)';ctx.lineWidth=1.4*z;
+  [.33,.66].forEach(f=>{ctx.beginPath();ctx.ellipse(p.x,p.y-H*f,rx,ry,0,0,Math.PI);ctx.stroke();});
+  // 상판 + 맨홀 + 에어락
   ctx.fillStyle='#d5d8e2';ctx.beginPath();ctx.ellipse(p.x,p.y-H,rx,ry,0,0,7);ctx.fill();
-  ctx.strokeStyle='rgba(0,0,0,.12)';ctx.stroke();
-  ctx.fillStyle='#9aa0b0';ctx.beginPath();ctx.ellipse(p.x,p.y-H-4*z,7*z,3*z,0,0,7);ctx.fill();
-  // 게이지 창(원액 잔량)
-  const gw=11*z,gx=p.x-gw/2,gy=p.y-H+8*z,gh=H-16*z;
-  ctx.fillStyle='#2a2d3a';roundRect(gx,gy,gw,gh,4*z);ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.14)';ctx.stroke();
+  ctx.fillStyle='#b9bfcc';ctx.beginPath();ctx.ellipse(p.x-8*z,p.y-H-1*z,8*z,3.5*z,0,0,7);ctx.fill();
+  ctx.fillStyle='#8a8f9e';ctx.fillRect(p.x+9*z,p.y-H-9*z,3*z,9*z);
+  ctx.fillStyle='#c9cfdb';ctx.beginPath();ctx.arc(p.x+10.5*z,p.y-H-11*z,4*z,0,7);ctx.fill();
+  // 배관 (뒤로)
+  ctx.strokeStyle='#9aa0b0';ctx.lineWidth=3*z;
+  ctx.beginPath();ctx.moveTo(p.x+rx*.7,p.y-H+6*z);ctx.lineTo(p.x+rx*.7+14*z,p.y-H-2*z);ctx.stroke();
+  // 게이지 창
+  const gw=11*z,gx=p.x-gw/2,gy=p.y-H+9*z,gh=H-18*z;
+  ctx.fillStyle='#262a38';roundRect(gx,gy,gw,gh,4*z);ctx.fill();
   if(t.batch){
-    const b=t.batch,lv=b.remain/b.vol;
-    const lh=gh*Math.max(.04,lv);
+    const b=t.batch,lv=b.remain/b.vol,lh=gh*Math.max(.04,lv);
     ctx.fillStyle=b.type==='인삼'?'#e3b96a':'#f2e3bd';
-    roundRect(gx+1.5*z,gy+gh-lh+1.5*z,gw-3*z,lh-3*z,3*z);ctx.fill();
-    // 기포
+    roundRect(gx+1.5*z,gy+gh-lh+1.5*z,gw-3*z,Math.max(2*z,lh-3*z),3*z);ctx.fill();
     if(b.status==='발효중'){
       const now=Date.now();
       for(let i=0;i<3;i++){
-        const ph=((now/900)+i*.33)%1;
-        const by=gy+gh-3*z-ph*(lh-8*z);
-        ctx.fillStyle='rgba(255,255,255,.7)';
-        ctx.beginPath();ctx.arc(gx+gw/2+Math.sin(now/300+i*2)*2.5*z,by,(1.2+i*.4)*z,0,7);ctx.fill();
+        const ph=((now/900)+i*.33)%1,by=gy+gh-3*z-ph*(lh-8*z);
+        if(by>gy+2*z){ctx.fillStyle='rgba(255,255,255,.7)';
+          ctx.beginPath();ctx.arc(gx+gw/2+Math.sin(now/300+i*2)*2.5*z,by,(1.1+i*.4)*z,0,7);ctx.fill();}
       }
     }
+    // 온도 배지
+    ctx.fillStyle='#1d2330';roundRect(p.x+rx-16*z,p.y-H*.55,26*z,13*z,3*z);ctx.fill();
+    ctx.fillStyle=b.temp>28?'#ff9d9d':'#8fe6b8';
+    ctx.font=`700 ${8.5*z}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(b.temp.toFixed(1)+'℃',p.x+rx-3*z,p.y-H*.55+6.5*z);
   }
-  // 상태 링
-  ctx.strokeStyle=st.col;ctx.lineWidth=2.4*z;
+  ctx.strokeStyle=st.col;ctx.lineWidth=2.6*z;
   ctx.beginPath();ctx.ellipse(p.x,p.y,rx+4*z,ry+2.5*z,0,0,7);ctx.stroke();
-  // 라벨
   const name=t.batch?`T${t.id} ${t.batch.type==='인삼'?'인삼':'생'} ${Math.round(t.batch.remain)}L`:`T${t.id}`;
-  pill(p.x,p.y-H-16*z,`${name} · ${st.txt}`,st.col);
+  pill(p.x,p.y-H-18*z,`${name} · ${st.txt}`,st.col);
 }
-
-/* ══════════ 병입 라인 ══════════ */
 function drawConveyor(){
-  const z=cam.z;
-  const a=toScreen(CONVEYOR.x0,CONVEYOR.y),b=toScreen(CONVEYOR.x1,CONVEYOR.y);
-  const h=10*z;
-  // 다리
-  for(let i=0;i<=4;i++){
-    const x=a.x+(b.x-a.x)*i/4,y=a.y+(b.y-a.y)*i/4;
-    ctx.fillStyle='#7d7466';ctx.fillRect(x-1.5*z,y-14*z,3*z,14*z);
-  }
-  // 벨트
-  ctx.strokeStyle='#3d3833';ctx.lineWidth=h;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(a.x,a.y-16*z);ctx.lineTo(b.x,b.y-16*z);ctx.stroke();
-  ctx.strokeStyle='#57504a';ctx.lineWidth=h-4*z;
-  ctx.beginPath();ctx.moveTo(a.x,a.y-16*z);ctx.lineTo(b.x,b.y-16*z);ctx.stroke();
-  // 충전기
-  const m=toScreen((CONVEYOR.x0+CONVEYOR.x1)/2,CONVEYOR.y);
-  ctx.fillStyle='#5b9cf6';roundRect(m.x-10*z,m.y-52*z,20*z,30*z,4*z);ctx.fill();
-  ctx.fillStyle='#3f77cc';ctx.fillRect(m.x-2*z,m.y-24*z,4*z,8*z);
-  // 병 흐름
+  const z=cam.z,a=toScreen(CONVEYOR.x0,CONVEYOR.y),b=toScreen(CONVEYOR.x1,CONVEYOR.y);
+  for(let i=0;i<=5;i++){const x=a.x+(b.x-a.x)*i/5,y=a.y+(b.y-a.y)*i/5;
+    ctx.fillStyle='#6d675e';ctx.fillRect(x-1.6*z,y-15*z,3.2*z,15*z);}
+  ctx.strokeStyle='#3a3630';ctx.lineWidth=11*z;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(a.x,a.y-17*z);ctx.lineTo(b.x,b.y-17*z);ctx.stroke();
+  ctx.strokeStyle='#59534b';ctx.lineWidth=7*z;
+  ctx.beginPath();ctx.moveTo(a.x,a.y-17*z);ctx.lineTo(b.x,b.y-17*z);ctx.stroke();
+  // 3 스테이션: 충전(파랑)-캡핑(주황)-라벨(보라)
+  const stations=[[.28,'#5b9cf6','충전'],[.52,'#d9903f','캡핑'],[.76,'#a78bfa','라벨']];
+  stations.forEach(([f,c,nm])=>{
+    const x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f;
+    ctx.fillStyle=mix(c,.55);roundRect(x-9*z,y-50*z,20*z,33*z,3.5*z);ctx.fill();
+    ctx.fillStyle=c;roundRect(x-11*z,y-52*z,20*z,33*z,3.5*z);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.28)';roundRect(x-8*z,y-49*z,6*z,27*z,2*z);ctx.fill();
+    ctx.fillStyle='#1d2330';roundRect(x-9*z,y-46*z,15*z,8*z,2*z);ctx.fill();
+    ctx.fillStyle='#cfd8ff';ctx.font=`${6.5*z}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(nm,x-1.5*z,y-42*z);
+    ctx.fillStyle='#79818f';ctx.fillRect(x-2.5*z,y-20*z,4*z,4*z);
+  });
   const active=Date.now()<bottlingAnim;
-  const n=6;
-  for(let i=0;i<n;i++){
-    const ph=active?((Date.now()/1600)+i/n)%1:(i/n)*.5+.25;
+  for(let i=0;i<7;i++){
+    const ph=active?((Date.now()/1700)+i/7)%1:(i/7)*.5+.22;
     if(!active&&i>2)continue;
-    const x=a.x+(b.x-a.x)*ph,y=a.y+(b.y-a.y)*ph-16*z;
-    ctx.fillStyle='#dff0e2';roundRect(x-2.6*z,y-11*z,5.2*z,10*z,2*z);ctx.fill();
-    ctx.fillStyle='#4fc98a';ctx.fillRect(x-1.6*z,y-13*z,3.2*z,3*z);
+    const x=a.x+(b.x-a.x)*ph,y=a.y+(b.y-a.y)*ph-17*z;
+    ctx.fillStyle='#e9f3ea';roundRect(x-2.6*z,y-11*z,5.2*z,10*z,2*z);ctx.fill();
+    ctx.fillStyle='#4fc98a';ctx.fillRect(x-1.7*z,y-13*z,3.4*z,2.6*z);
+    if(ph>.55){ctx.fillStyle='#d9903f';ctx.fillRect(x-2*z,y-7*z,4*z,2.4*z);}
   }
-  const lp=toScreen((CONVEYOR.x0+CONVEYOR.x1)/2,CONVEYOR.y-1.4);
-  if(active)pill(lp.x,lp.y-60*z,'병입 중…','#5b9cf6');
+  if(active)pill((a.x+b.x)/2,(a.y+b.y)/2-64*z,'병입 라인 가동 중','#5b9cf6');
 }
 function drawPallet(){
   const p=toScreen(PALLET_POS[0],PALLET_POS[1]),z=cam.z;
   const total=Object.values(fg).reduce((s,v)=>s+v,0);
   ctx.fillStyle='#8a6b4c';
-  ctx.beginPath();ctx.moveTo(p.x,p.y-6*z);ctx.lineTo(p.x+30*z,p.y+9*z);ctx.lineTo(p.x,p.y+24*z);ctx.lineTo(p.x-30*z,p.y+9*z);ctx.closePath();ctx.fill();
-  const stacks=Math.min(4,Math.ceil(total/60));
+  ctx.beginPath();ctx.moveTo(p.x,p.y-7*z);ctx.lineTo(p.x+32*z,p.y+9*z);ctx.lineTo(p.x,p.y+25*z);ctx.lineTo(p.x-32*z,p.y+9*z);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#6f5539';
+  ctx.beginPath();ctx.moveTo(p.x-32*z,p.y+9*z);ctx.lineTo(p.x,p.y+25*z);ctx.lineTo(p.x,p.y+29*z);ctx.lineTo(p.x-32*z,p.y+13*z);ctx.closePath();ctx.fill();
+  const stacks=Math.min(6,Math.ceil(total/50));
   for(let i=0;i<stacks;i++){
-    const bx=p.x+(i%2?10:-10)*z,by=p.y+(i>1?-14:0)*z;
-    ctx.fillStyle='#d9b98a';roundRect(bx-13*z,by-14*z,26*z,16*z,2*z);ctx.fill();
-    ctx.fillStyle='#b8935f';ctx.fillRect(bx-13*z,by-6*z,26*z,1.5*z);
+    const bx=p.x+(i%2?11:-11)*z,by=p.y+(i>3?-26:i>1?-13:0)*z;
+    ctx.fillStyle=i%2?'#d2af7c':'#ddbd8d';roundRect(bx-13*z,by-14*z,26*z,15*z,2*z);ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.15)';ctx.strokeRect(bx-13*z,by-14*z,26*z,15*z);
+    ctx.fillStyle='#a67c47';ctx.fillRect(bx-13*z,by-7*z,26*z,1.6*z);
   }
-  pill(p.x,p.y-38*z,`완제품 ${fmt(total)}병`,'#e8c37a');
+  pill(p.x,p.y-46*z,`완제품 ${fmt(total)}병`,'#e8c37a');
 }
-
-/* ══════════ 자재 선반 ══════════ */
 function drawShelf(name){
   const pos=SHELF_POS[name],p=toScreen(pos[0],pos[1]),z=cam.z;
   const qty=inv[name],low=qty<=MATS[name][2];
-  const stacks=Math.min(4,Math.max(qty>0?1:0,Math.ceil(qty/(MATS[name][0]/3))));
-  ctx.fillStyle='rgba(0,0,0,.1)';ctx.beginPath();ctx.ellipse(p.x,p.y+4*z,20*z,7*z,0,0,7);ctx.fill();
-  for(let i=0;i<stacks;i++){
-    const by=p.y-i*11*z;
-    ctx.fillStyle=i%2?'#cfae7e':'#dec192';
-    roundRect(p.x-14*z,by-12*z,28*z,13*z,2.5*z);ctx.fill();
-    ctx.strokeStyle='rgba(0,0,0,.12)';ctx.lineWidth=1;ctx.stroke();
-  }
-  if(!stacks){ctx.fillStyle='rgba(0,0,0,.15)';roundRect(p.x-14*z,p.y-6*z,28*z,7*z,2*z);ctx.fill();}
-  pill(p.x,p.y-(stacks*11+22)*z,`${name} ${fmt(qty)}${MATS[name][1]}`,low?'#e5484d':'#4fc98a');
+  // 랙 프레임
+  ctx.strokeStyle='#5f6a76';ctx.lineWidth=2.4*z;
+  ctx.beginPath();
+  ctx.moveTo(p.x-17*z,p.y);ctx.lineTo(p.x-17*z,p.y-34*z);
+  ctx.moveTo(p.x+17*z,p.y);ctx.lineTo(p.x+17*z,p.y-34*z);ctx.stroke();
+  ctx.fillStyle='#78828e';
+  ctx.fillRect(p.x-18*z,p.y-16*z,36*z,2.4*z);
+  ctx.fillRect(p.x-18*z,p.y-34*z,36*z,2.4*z);
+  // 물건: 아래단·윗단
+  const full=MATS[name][0],lv=Math.max(0,Math.min(1,qty/full));
+  const drawBoxRow=(by,frac)=>{
+    const n=Math.round(frac*3);
+    for(let i=0;i<n;i++){
+      ctx.fillStyle=i%2?'#cfae7e':'#dec192';
+      roundRect(p.x-14*z+i*10*z,by-11*z,9.4*z,11*z,1.6*z);ctx.fill();
+      ctx.strokeStyle='rgba(0,0,0,.12)';ctx.strokeRect(p.x-14*z+i*10*z,by-11*z,9.4*z,11*z);
+    }
+  };
+  drawBoxRow(p.y-1.5*z,Math.min(1,lv*2));
+  drawBoxRow(p.y-19*z,Math.max(0,lv*2-1));
+  pill(p.x,p.y-46*z,`${name} ${fmt(qty)}${MATS[name][1]}`,low?'#e5484d':'#4fc98a');
 }
-
-/* ══════════ 작업자 ══════════ */
-const WORKER_DEF=[
- {name:'양조',emoji:null,color:'#d9903f',home:[7.5,6]},
- {name:'병입',color:'#5b9cf6',home:[20,5.5]},
- {name:'자재',color:'#4fc98a',home:[21,12.5]},
-];
-workers=WORKER_DEF.map((w,i)=>({...w,id:i,x:w.home[0],y:w.home[1],tx:w.home[0],ty:w.home[1],bubble:null,bubbleT:0}));
+function drawTruck(){
+  if(!truck.active&&truck.x>30)return;
+  const p=toScreen(truck.x,ROAD_Y),z=cam.z;
+  ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(p.x,p.y+2*z,30*z,6*z,0,0,7);ctx.fill();
+  ctx.fillStyle='#e8e4da';roundRect(p.x-26*z,p.y-26*z,34*z,22*z,3*z);ctx.fill(); // 적재함
+  ctx.fillStyle='#d9903f';ctx.font=`700 ${7*z}px sans-serif`;ctx.textAlign='center';
+  ctx.fillText('증평탁주',p.x-9*z,p.y-14*z);
+  ctx.fillStyle='#4d75b3';roundRect(p.x+7*z,p.y-19*z,17*z,15*z,3*z);ctx.fill(); // 캡
+  ctx.fillStyle='#a9c5e8';roundRect(p.x+10*z,p.y-17*z,10*z,6*z,1.5*z);ctx.fill();
+  ctx.fillStyle='#26262c';
+  [[-16,0],[2,0],[16,0]].forEach(w=>{ctx.beginPath();ctx.arc(p.x+w[0]*z,p.y-2*z,4.4*z,0,7);ctx.fill();});
+}
+function drawTree(x,y){
+  const p=toScreen(x,y),z=cam.z;
+  ctx.fillStyle='rgba(0,0,0,.12)';ctx.beginPath();ctx.ellipse(p.x,p.y,10*z,4*z,0,0,7);ctx.fill();
+  ctx.fillStyle='#8a6b4c';ctx.fillRect(p.x-1.7*z,p.y-15*z,3.4*z,15*z);
+  ctx.fillStyle='#3fae72';ctx.beginPath();ctx.arc(p.x,p.y-20*z,9.5*z,0,7);ctx.fill();
+  ctx.fillStyle='#55c689';ctx.beginPath();ctx.arc(p.x-4*z,p.y-24*z,6*z,0,7);ctx.fill();
+}
+/* 작업자 */
+const WORKER_DEF=[{name:'양조',color:'#d9903f',home:[7.5,6]},{name:'병입',color:'#5b9cf6',home:[20,5.5]},{name:'자재',color:'#4fc98a',home:[21,12.5]}];
+let workers=WORKER_DEF.map((w,i)=>({...w,id:i,x:w.home[0],y:w.home[1],tx:w.home[0],ty:w.home[1],bubble:null,bubbleT:0}));
 function workerSay(i,t,ms){workers[i].bubble=t;workers[i].bubbleT=Date.now()+(ms||3000);}
 function workerGo(i,x,y){workers[i].tx=x;workers[i].ty=y;}
 function drawWorker(w){
@@ -426,28 +555,19 @@ function drawWorker(w){
   ctx.fillStyle='#f4f5f9';roundRect(p.x-5.5*z,p.y-19*z+bob,11*z,15*z,5.5*z);ctx.fill();
   ctx.fillStyle=hexA(w.color,.6);roundRect(p.x-5.5*z,p.y-11*z+bob,11*z,7*z,4*z);ctx.fill();
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y-24*z+bob,6.2*z,0,7);ctx.fill();
+  ctx.fillStyle='#e8e4da';ctx.beginPath();ctx.arc(p.x,p.y-27*z+bob,5*z,Math.PI,0);ctx.fill(); // 위생모
   ctx.fillStyle='#2a2e42';ctx.beginPath();
-  ctx.arc(p.x-2*z,p.y-24.5*z+bob,.9*z,0,7);ctx.arc(p.x+2*z,p.y-24.5*z+bob,.9*z,0,7);ctx.fill();
-  pill(p.x,p.y-38*z+bob,w.name,w.color);
+  ctx.arc(p.x-2*z,p.y-24*z+bob,.9*z,0,7);ctx.arc(p.x+2*z,p.y-24*z+bob,.9*z,0,7);ctx.fill();
+  pill(p.x,p.y-40*z+bob,w.name,w.color);
   if(w.bubble&&Date.now()<w.bubbleT){
     ctx.font=`${11*z}px sans-serif`;
     const t=w.bubble,tw=ctx.measureText(t).width+16*z,h=20*z;
-    ctx.fillStyle='rgba(255,255,255,.96)';roundRect(p.x-tw/2,p.y-60*z,tw,h,8*z);ctx.fill();
-    ctx.fillStyle='#20233a';ctx.textAlign='center';ctx.fillText(t,p.x,p.y-60*z+h/2);
+    ctx.fillStyle='rgba(255,255,255,.96)';roundRect(p.x-tw/2,p.y-62*z,tw,h,8*z);ctx.fill();
+    ctx.fillStyle='#20233a';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,p.x,p.y-62*z+h/2);
   }
 }
-function drawTree(x,y){
-  const p=toScreen(x,y),z=cam.z;
-  ctx.fillStyle='rgba(0,0,0,.12)';ctx.beginPath();ctx.ellipse(p.x,p.y,10*z,4*z,0,0,7);ctx.fill();
-  ctx.fillStyle='#8a6b4c';ctx.fillRect(p.x-1.6*z,p.y-14*z,3.2*z,14*z);
-  ctx.fillStyle='#3fae72';ctx.beginPath();ctx.arc(p.x,p.y-18*z,9*z,0,7);ctx.fill();
-  ctx.fillStyle='#55c689';ctx.beginPath();ctx.arc(p.x-4*z,p.y-22*z,6*z,0,7);ctx.fill();
-}
-
-/* ══════════ 렌더 ══════════ */
 function render(){
-  ctx.fillStyle='#b9d3a8';ctx.fillRect(0,0,innerWidth,innerHeight);
-  drawFloor();
+  drawGround();drawFloor();drawWalls();
   const items=[];
   tanks.forEach(t=>items.push({y:t.y,f:()=>drawTank(t)}));
   items.push({y:CONVEYOR.y,f:drawConveyor});
@@ -455,202 +575,306 @@ function render(){
   Object.keys(SHELF_POS).forEach(n=>items.push({y:SHELF_POS[n][1],f:()=>drawShelf(n)}));
   TREES.forEach(t=>items.push({y:t[1],f:()=>drawTree(t[0],t[1])}));
   workers.forEach(w=>items.push({y:w.y+.01,f:()=>drawWorker(w)}));
+  items.push({y:ROAD_Y,f:drawTruck});
   items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
   requestAnimationFrame(render);
 }
-function stepWorkers(){
-  workers.forEach(w=>{
-    const dx=w.tx-w.x,dy=w.ty-w.y,d=Math.hypot(dx,dy);
-    if(d>.06){const s=.05;w.x+=dx/d*s;w.y+=dy/d*s;}
-  });
-  requestAnimationFrame(stepWorkers);
+function stepAnim(){
+  workers.forEach(w=>{const dx=w.tx-w.x,dy=w.ty-w.y,d=Math.hypot(dx,dy);
+    if(d>.06){const s=.05;w.x+=dx/d*s;w.y+=dy/d*s;}});
+  if(truck.active){truck.x-=.09;if(truck.x<-3){truck.active=0;truck.x=31;}}
+  requestAnimationFrame(stepAnim);
 }
 
-/* ══════════ 시뮬 틱 ══════════ */
+/* ══════ 시뮬 + 환경 ══════ */
+function acidModel(prog){return 0.15+0.32*Math.pow(prog,.85);}
 function tick(){
   const sp=SPEEDS[speedIdx];
   simT+=sp.mpt*60000;
   clock.textContent=fmtD(simT);
-  let changed=false;
+  // 실별 온도 드리프트 (시간대 반영)
+  const h=new Date(simT).getHours(),day=Math.sin((h-6)/24*2*Math.PI)*1.6;
+  rooms.brew=+(23+day*.7+(Math.random()-.5)*.14+rooms._b||0).toFixed(1);
+  rooms.pack=+(20+day+(Math.random()-.5)*.16).toFixed(1);
+  rooms.store=+(17.5+day*.5+(Math.random()-.5)*.12).toFixed(1);
+  if(isNaN(rooms.brew))rooms.brew=23;
+  // 예외 이벤트: 정전·폭염(발효실 온도 급등), 오염 의심
+  if(!window._heat&&Math.random()<0.00002*sp.mpt){window._heat=simT+6*3600000;
+    feed('⚡ 정전 감지 — 발효실 냉각 중단! 온도 상승 주의');}
+  if(window._heat){if(simT<window._heat)rooms.brew=+(rooms.brew+3.5).toFixed(1);
+    else{window._heat=0;feed('🔌 전원 복구 — 냉각 재가동');}}
+  if(Math.random()<0.00001*sp.mpt){
+    const fer=batches.filter(b=>b.status==='발효중');
+    if(fer.length){const b=fer[Math.random()*fer.length|0];b.status='이상';b.reason='오염 의심';
+      logDiary(b,'⚠ 오염 의심 — 표면 이상 관찰, 검사 필요');feed(`🦠 T${b.tank} 오염 의심!`);}}
+  // 발효
   batches.forEach(b=>{
     if(b.status!=='발효중')return;
-    const elapsedH=(simT-b.startT)/3600000;
-    b.prog=Math.min(1,elapsedH/b.targetH);
-    // 산도: 0.15 → 0.45 상승 곡선 + 노이즈, 품온 24~28℃
-    b.acid=+(0.15+0.32*Math.pow(b.prog,.85)+Math.sin(elapsedH*.7)*0.012).toFixed(2);
-    b.temp=+(25+2.5*Math.sin(elapsedH/9)+b.prog*1.5).toFixed(1);
-    if(b.prog>.25&&Math.random()<0.00003*sp.mpt){ // 드문 산도 급등 이벤트
-      b.acid=+(b.acid+0.22).toFixed(2);}
-    if(b.acid>0.58&&b.status==='발효중'){b.status='이상';
+    const eh=(simT-b.startT)/3600000;
+    b.prog=Math.min(1,eh/b.targetH);
+    const heatPen=Math.max(0,(rooms.brew-27))*0.004; if(heatPen)b.acidOfs=(b.acidOfs||0)+heatPen*sp.mpt/60;
+    b.acid=+(acidModel(b.prog)+(b.acidOfs||0)+Math.sin(eh*.7)*0.012).toFixed(2);
+    b.temp=+(rooms.brew+1.5+2*Math.sin(eh/9)+b.prog*1.8+(b.tempOfs||0)).toFixed(1);
+    if(b.prog>.25&&Math.random()<0.00003*sp.mpt)b.acidOfs=(b.acidOfs||0)+0.22;
+    if(b.acid>0.58){b.status='이상';
       logDiary(b,`⚠ 산도 이상 감지 (${b.acid}) — 확인 필요`);
-      feed(`⚠ T${b.tank} 산도 이상 (${b.acid})`);changed=true;}
+      feed(`⚠ T${b.tank} 산도 이상 (${b.acid})`);}
     else if(b.prog>=1){b.status='완료';
-      logDiary(b,`발효 완료 (총 ${b.targetH}h, 최종 산도 ${b.acid})`);
-      feed(`✅ T${b.tank} 발효 완료 — 병입 가능`);
-      workerSay(0,'발효 다 됐어요!',4000);changed=true;}
+      logDiary(b,`발효 완료 (총 ${b.targetH}h · 최종 산도 ${b.acid} · 품온 ${b.temp}℃)`);
+      feed(`✅ T${b.tank} 발효 완료 — 병입 대기`,'diary');
+      workerSay(0,'발효 다 됐어요!',4000);}
   });
-  if(changed||true)refreshHUD();
-  if(selected)openDetail(selected,true);
-  // 작업자 배회
-  if(Math.random()<.15){
-    const i=Math.random()*3|0,h=WORKER_DEF[i].home;
-    workerGo(i,h[0]+(Math.random()-.5)*3,h[1]+(Math.random()-.5)*2.5);
+  // 환경 기록: 시뮬 1h 간격 샘플 (최근 500개)
+  if(simT-lastEnvSample>=3600000){
+    lastEnvSample=simT;
+    envLog.push({t:simT,brew:rooms.brew,pack:rooms.pack,store:rooms.store});
+    if(envLog.length>500)envLog.shift();
+    batches.forEach(b=>{
+      if(b.status!=='발효중'&&b.status!=='완료')return;
+      (tankLog[b.id]=tankLog[b.id]||[]).push({t:simT,acid:b.acid,temp:b.temp,src:'auto'});
+      if(tankLog[b.id].length>300)tankLog[b.id].shift();
+    });
   }
+  refreshHUD();
+  if(selected)openDetail(selected,true);
+  if(Math.random()<.15){const i=Math.random()*3|0,hm=WORKER_DEF[i].home;
+    workerGo(i,hm[0]+(Math.random()-.5)*3,hm[1]+(Math.random()-.5)*2.5);}
 }
 
-/* ══════════ 업무 로직 ══════════ */
-function logDiary(b,text){diary.push({d:simT,batch:`B${b.id}(T${b.tank})`,text});save();}
-function pushSubul(type,product,qty){
-  subul.push({d:simT,type,product,qty,stock:fg[product]});save();
-}
+/* ══════ 업무 로직 ══════ */
+function logDiary(b,text,doc){diary.push({d:simT,batch:`B${b.id}(T${b.tank})`,text,doc:doc||''});save();}
+function pushSubul(type,product,qty,doc){
+  subul.push({d:simT,type,product,qty,liters:+(qty*PRODUCTS[product].size).toFixed(1),stock:fg[product],doc});save();}
 function startBrew(tankId,type,vol,targetH){
   const t=tanks.find(x=>x.id===tankId);
-  if(!t||t.batch)return feed('⚠ 사용할 수 없는 탱크예요');
-  const scale=vol/800;
-  const need={'쌀분':Math.ceil(4*scale*10)/10,'입국':Math.ceil(1*scale*10)/10,'물엿':Math.ceil(.5*scale*10)/10};
+  if(!t||t.batch)return feed('⚠ 사용할 수 없는 탱크예요'),false;
+  if(!(vol>0)||!(targetH>0))return feed('⚠ 용량·발효시간을 확인하세요'),false;
+  const s=vol/800;
+  const need={'쌀분':Math.ceil(4*s*10)/10,'입국':Math.ceil(1*s*10)/10,'물엿':Math.ceil(.5*s*10)/10};
   if(type==='인삼')need['인삼']=Math.round(400*(vol/380));
-  for(const k in need)if(inv[k]<need[k])return feed(`⚠ ${k} 부족 (필요 ${need[k]}${MATS[k][1]}, 보유 ${inv[k]}${MATS[k][1]})`);
-  for(const k in need)inv[k]=+(inv[k]-need[k]).toFixed(1);
-  const b={id:batchSeq++,tank:tankId,type,vol,remain:vol,startT:simT,targetH,
-    acid:.15,temp:24,prog:0,status:'발효중'};
+  for(const k in need)if(inv[k]<need[k])return feed(`⚠ ${k} 부족 (필요 ${need[k]}${MATS[k][1]} / 보유 ${inv[k]}${MATS[k][1]})`),false;
+  for(const k in need){inv[k]=+(inv[k]-need[k]).toFixed(1);logUse(k,need[k]);}
+  const doc=docNo('BR');
+  const b={id:doc,tank:tankId,type,vol,remain:vol,startT:simT,targetH,acid:.15,temp:rooms.brew+1,prog:0,status:'발효중'};
   t.batch=b;batches.push(b);
-  logDiary(b,`담금 — ${type==='인삼'?'인삼':'생'}막걸리 ${vol}L, 목표 ${targetH}h (재료: ${Object.entries(need).map(([k,v])=>`${k} ${v}${MATS[k][1]}`).join(', ')})`);
-  feed(`🍶 T${tankId} 담금 시작 — ${vol}L`);
-  workerGo(0,t.x+1.2,t.y+1);workerSay(0,'담금 갑니다',3000);
-  refreshHUD();save();
+  logDiary(b,`담금 [${doc}] — ${type==='인삼'?'인삼':'생'}막걸리 ${vol}L · 목표 ${targetH}h · 재료: ${Object.entries(need).map(([k,v])=>`${k} ${v}${MATS[k][1]}`).join(', ')} · 예상재료비 ${fmtW(vol*L_COST)}`,doc);
+  feed(`🍶 [${doc}] T${tankId} 담금 ${vol}L`,'diary');
+  workerGo(0,t.x+1.2,t.y+1);workerSay(0,'담금 시작합니다',3000);
+  refreshHUD();save();return true;
 }
 function doBottle(batchId,product,count){
-  const b=batches.find(x=>x.id===batchId);
-  const P=PRODUCTS[product];
-  if(!b||b.status!=='완료'&&b.status!=='병입중')return feed('⚠ 발효 완료된 배치가 아니에요');
+  const b=batches.find(x=>x.id===batchId),P=PRODUCTS[product];
+  if(!b||(b.status!=='완료'&&b.status!=='병입중'))return feed('⚠ 발효 완료된 배치가 아니에요'),false;
   count=Math.floor(count);
-  if(!(count>0))return feed('⚠ 병입 수량을 입력하세요');
+  if(!(count>0))return feed('⚠ 병입 수량을 입력하세요'),false;
   const needL=count*P.size;
-  if(needL>b.remain+.001)return feed(`⚠ 원액 부족 (필요 ${needL}L, 잔량 ${Math.round(b.remain)}L)`);
+  if(needL>b.remain+.001)return feed(`⚠ 원액 부족 (필요 ${needL}L / 잔량 ${Math.round(b.remain)}L)`),false;
   const boxes=P.perBox?Math.ceil(count/P.perBox):0;
   const need={[P.bottle]:count,'박스':boxes};
   if(P.bottle!=='말통')need['뚜껑']=count;
-  for(const k in need)if(need[k]>0&&inv[k]<need[k])return feed(`⚠ ${k} 부족 (필요 ${fmt(need[k])}, 보유 ${fmt(inv[k])})`);
-  for(const k in need)inv[k]-=need[k];
+  for(const k in need)if(need[k]>0&&inv[k]<need[k])return feed(`⚠ ${k} 부족 (필요 ${fmt(need[k])} / 보유 ${fmt(inv[k])})`),false;
+  for(const k in need){if(need[k]>0){inv[k]-=need[k];logUse(k,need[k]);}}
+  const broken=Math.random()<.5?0:Math.round(count*Math.random()*0.01); // 병 파손 0~1%
   b.remain=+(b.remain-needL).toFixed(1);
-  b.status=b.remain<Math.min(...Object.values(PRODUCTS).map(p=>p.size))?'소진':'병입중';
+  fg[product]+=count-broken;
+  const doc=docNo('PR');
+  if(broken>0){lossLog.push({d:simT,type:'병 파손',detail:`${product} ${broken}병`,cost:broken*PRODUCTS[product].cost});
+    feed(`💥 병입 중 파손 ${broken}병 (일지 기록)`);}
   if(b.remain<=0.01){b.status='소진';const t=tanks.find(t=>t.id===b.tank);if(t)t.batch=null;}
-  fg[product]+=count;
-  pushSubul('생산입고',product,count);
-  logDiary(b,`병입 — ${product} ${fmt(count)}병 (원액 ${needL}L 사용, 잔량 ${Math.round(b.remain)}L)`);
-  feed(`🍾 ${product} ${fmt(count)}병 입고`);
+  else b.status='병입중';
+  pushSubul('생산입고',product,count-broken,doc);
+  logDiary(b,`병입 [${doc}] — ${product} ${fmt(count-broken)}병${broken?` (파손 ${broken}병 별도)`:''} (원액 ${needL}L · 잔량 ${Math.round(b.remain)}L)`,doc);
+  feed(`🍾 [${doc}] ${product} ${fmt(count)}병 입고`,'subul');
   bottlingAnim=Date.now()+6000;
-  workerGo(1,(CONVEYOR.x0+CONVEYOR.x1)/2,CONVEYOR.y+1.4);workerSay(1,'병입 라인 가동!',3500);
-  if(b.status==='소진'){logDiary(b,'배치 소진 — 탱크 세척 대기');feed(`T${b.tank} 배치 소진`);}
-  refreshHUD();save();
+  workerGo(1,(CONVEYOR.x0+CONVEYOR.x1)/2,CONVEYOR.y+1.4);workerSay(1,'라인 가동!',3500);
+  if(b.status==='소진')logDiary(b,'배치 소진 — 탱크 세척 대기');
+  refreshHUD();save();return true;
 }
 function doShip(product,qty,client,unit){
   qty=Math.floor(qty);
-  if(!(qty>0))return feed('⚠ 출고 수량을 입력하세요');
-  if(fg[product]<qty)return feed(`⚠ ${product} 재고 부족 (보유 ${fmt(fg[product])}병)`);
+  if(!(qty>0))return feed('⚠ 출고 수량을 입력하세요'),false;
+  if(fg[product]<qty)return feed(`⚠ ${product} 재고 부족 (보유 ${fmt(fg[product])}병)`),false;
   fg[product]-=qty;
-  const amount=qty*unit;
-  sales.push({d:simT,client,product,qty,unit,amount});
-  pushSubul('판매출고',product,-qty);
-  feed(`🚚 ${client} — ${product} ${fmt(qty)}병 · ${fmtW(amount)}`);
+  const doc=docNo('SL');
+  sales.push({d:simT,doc,kind:'판매',client,product,qty,unit,amount:qty*unit});
+  pushSubul('판매출고',product,-qty,doc);
+  feed(`🚚 [${doc}] ${client} · ${product} ${fmt(qty)}병 · ${fmtW(qty*unit)}`,'sales');
+  truck.active=1;truck.x=29;
   workerGo(2,27,8.5);workerSay(2,'출고 나갑니다',3500);
-  refreshHUD();save();
+  refreshHUD();save();return true;
+}
+function doReturn(product,qty,client,unit,disposal){
+  qty=Math.floor(qty);
+  if(!(qty>0))return feed('⚠ 반품 수량을 입력하세요'),false;
+  const doc=docNo('RT');
+  sales.push({d:simT,doc,kind:'반품',client,product,qty:-qty,unit,amount:-qty*unit});
+  fg[product]+=qty;
+  pushSubul('반품입고',product,qty,doc);
+  if(disposal){ // 반품 즉시 폐기: 입고 후 폐기출고로 상쇄 (수불 근거 2줄 보존)
+    fg[product]-=qty;
+    pushSubul('폐기출고',product,-qty,doc);
+  }
+  feed(`↩ [${doc}] ${client} 반품 · ${product} ${fmt(qty)}병 (${disposal?'폐기':'재고 복귀'}) · -${fmtW(qty*unit)}`,'sales');
+  refreshHUD();save();return true;
+}
+function doDispose(product,qty,reason){
+  qty=Math.floor(qty);
+  if(!(qty>0))return feed('⚠ 폐기 수량을 입력하세요'),false;
+  if(fg[product]<qty)return feed(`⚠ ${product} 재고 부족`),false;
+  fg[product]-=qty;
+  const doc=docNo('DS');
+  pushSubul('폐기출고',product,-qty,doc);
+  feed(`🗑 [${doc}] ${product} ${fmt(qty)}병 폐기 (${reason||'품질'})`,'subul');
+  refreshHUD();save();return true;
 }
 function doRestock(mat,qty){
-  if(!(qty>0))return feed('⚠ 입고 수량을 입력하세요');
+  if(!(qty>0))return feed('⚠ 입고 수량을 입력하세요'),false;
   inv[mat]=+(inv[mat]+qty).toFixed(1);
-  feed(`📦 ${mat} ${fmt(qty)}${MATS[mat][1]} 입고`);
+  const doc=docNo('IN');
+  diary.push({d:simT,batch:'자재',text:`자재 입고 [${doc}] — ${mat} ${fmt(qty)}${MATS[mat][1]}`,doc});
+  feed(`📦 [${doc}] ${mat} ${fmt(qty)}${MATS[mat][1]} 입고`);
   workerGo(2,SHELF_POS[mat][0],SHELF_POS[mat][1]+1.2);
-  refreshHUD();save();
+  refreshHUD();save();return true;
 }
-function recordAcid(b){
-  logDiary(b,`산도 측정 기록 — ${b.acid} / 품온 ${b.temp}℃ (경과 ${Math.round((simT-b.startT)/3600000)}h)`);
-  feed(`📋 T${b.tank} 산도 ${b.acid} 기록`);
+function recordMeasure(bid,acid,temp){ // 실측 입력 → 모델 보정 + 기록
+  const b=batches.find(x=>x.id===bid);if(!b)return false;
+  if(acid!=null&&acid!==''){acid=+acid;
+    b.acidOfs=+(acid-acidModel(b.prog)).toFixed(3);b.acid=+acid;}
+  if(temp!=null&&temp!==''){temp=+temp;
+    b.tempOfs=+(temp-(rooms.brew+1.5+b.prog*1.8)).toFixed(1);b.temp=+temp;}
+  (tankLog[b.id]=tankLog[b.id]||[]).push({t:simT,acid:b.acid,temp:b.temp,src:'실측'});
+  logDiary(b,`실측 기록 — 산도 ${b.acid} · 품온 ${b.temp}℃ (경과 ${Math.round((simT-b.startT)/3600000)}h)`);
+  feed(`📋 T${b.tank} 실측 기록: 산도 ${b.acid} / ${b.temp}℃`);
+  if(b.acid>0.58&&b.status==='발효중'){b.status='이상';feed(`⚠ T${b.tank} 산도 이상`);}
+  save();return true;
 }
+function resolveBatch(id){const b=batches.find(x=>x.id===id);if(!b)return;
+  b.status='완료';b.acidOfs=0;
+  logDiary(b,'산도 이상 확인 — 발효 조기 종료 처리');
+  feed(`T${b.tank} 이상 처리 → 발효 종료`);
+  if(selected)openDetail(selected,true);refreshHUD();save();}
 
-/* ══════════ HUD ══════════ */
-const clock=document.getElementById('clock'),kpiSales=document.getElementById('kpiSales');
+/* ══════ HUD ══════ */
+const clock=document.getElementById('clock');
 const feedEl=document.getElementById('feed');
-function feed(t){const d=document.createElement('div');d.className='feed-item';d.textContent=t;
-  feedEl.prepend(d);setTimeout(()=>d.remove(),6500);
-  while(feedEl.children.length>4)feedEl.lastChild.remove();}
-
+function feed(t,goTab){
+  const d=document.createElement('div');d.className='feed-item';
+  d.textContent=t;
+  if(goTab){const a=document.createElement('span');a.className='lnk';a.textContent='장부 보기';
+    a.onclick=()=>{openErp(goTab);};d.appendChild(a);}
+  feedEl.prepend(d);setTimeout(()=>d.remove(),7000);
+  while(feedEl.children.length>4)feedEl.lastChild.remove();
+}
 function refreshHUD(){
-  // 탱크 리스트
+  // 할 일 = AI 어드바이저
+  const todos=(window.advise?advise():[]).slice(0,5).map(a=>({ic:a.ic,t:a.msg,f:a.fn}));
+  if(!todos.length)todos.push({ic:'✅',t:'대기 중인 할 일이 없어요 — 정상 운영 중',f:null});
+  todoList.innerHTML='';
+  todos.forEach(td=>{const e=document.createElement('div');e.className='todo';
+    e.innerHTML=`<span class="ic">${td.ic}</span><span>${td.t}</span>`;
+    if(td.f)e.onclick=td.f;todoList.appendChild(e);});
+  // 실별 환경
+  roomGrid.innerHTML=ZONES.map(z=>`<div class="room"><div class="rl">${z.name.slice(0,3)}</div>
+    <div class="rv" style="color:${z.color}">${rooms[z.key].toFixed(1)}℃</div></div>`).join('');
+  // 탱크
   tankList.innerHTML='';
   tanks.forEach(t=>{
     const st=tankStatus(t);
     const el=document.createElement('div');el.className='tank-item';
-    el.innerHTML=`<span class="st" style="background:${st.col}"></span>
-      <b>T${t.id}</b><span style="color:var(--txt-dim)">${t.batch?(t.batch.type==='인삼'?'인삼':'생')+' '+Math.round(t.batch.remain)+'L':'—'}</span>
+    el.innerHTML=`<span class="st" style="background:${st.col}"></span><b>T${t.id}</b>
+      <span style="color:var(--dim)">${t.batch?(t.batch.type==='인삼'?'인삼':'생')+' '+Math.round(t.batch.remain)+'L · '+t.batch.acid:'—'}</span>
       <span class="pct">${st.txt}</span>`;
     el.onclick=()=>{focusOn(t.x,t.y);openDetail({kind:'tank',id:t.id});};
     tankList.appendChild(el);
   });
-  // 완제품
   fgList.innerHTML=Object.keys(PRODUCTS).map(p=>
     `<div class="mat-row"><span>${p}</span><span>${fmt(fg[p])}병</span></div>`).join('');
-  // 자재
-  const lows=[];
   matList.innerHTML=Object.keys(MATS).map(m=>{
-    const low=inv[m]<=MATS[m][2];if(low)lows.push(m);
-    return `<div class="mat-row${low?' low':''}"><span>${m}</span><span>${fmt(inv[m])}${MATS[m][1]}</span></div>`;
-  }).join('');
-  warnBox.style.display=lows.length?'block':'none';
-  warnBox.textContent=lows.length?`⚠ 자재 부족: ${lows.join(', ')} — 입고가 필요해요`:'';
+    const low=inv[m]<=MATS[m][2];
+    return `<div class="mat-row${low?' low':''}"><span>${m}</span><span>${fmt(inv[m])}${MATS[m][1]}</span></div>`;}).join('');
   const mk=monthKey(simT);
-  const monthSales=sales.filter(s=>monthKey(s.d)===mk).reduce((s,x)=>s+x.amount,0);
-  kpiSales.textContent=`이달 매출 ${fmtW(monthSales)}`;
+  const mS=sales.filter(s=>monthKey(s.d)===mk).reduce((s,x)=>s+x.amount,0);
+  moneyVal.textContent=fmtW(mS);
+  lvlNum.textContent=Math.min(99,1+Math.floor(sales.filter(s=>s.kind==='판매').length/5));
+  missionCnt.textContent=(window.advise?advise().length:0)+'건';
+  if(window.updateBanner)updateBanner();
 }
 function focusOn(x,y){const p=iso(x,y);cam.x=-p.sx;cam.y=-p.sy;}
 
-/* ══════════ 상세 패널 ══════════ */
+/* ══════ 상세 패널 ══════ */
 const detail=document.getElementById('detail');
+function sparkline(id,series,color,unit){
+  const c=document.getElementById(id);if(!c||!series.length)return;
+  const W=c.clientWidth||270,H=76;c.width=W*devicePixelRatio;c.height=H*devicePixelRatio;
+  const x=c.getContext('2d');x.scale(devicePixelRatio,devicePixelRatio);
+  const vs=series.map(s=>s.v),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1;
+  x.strokeStyle=color;x.lineWidth=2;x.beginPath();
+  series.forEach((s,i)=>{
+    const px=8+(W-16)*i/(series.length-1||1),py=H-12-(H-26)*(s.v-mn)/rg;
+    i?x.lineTo(px,py):x.moveTo(px,py);});
+  x.stroke();
+  series.forEach((s,i)=>{if(s.src==='실측'||s.src==='iot'){
+    const px=8+(W-16)*i/(series.length-1||1),py=H-12-(H-26)*(s.v-mn)/rg;
+    x.fillStyle='#fff';x.beginPath();x.arc(px,py,3,0,7);x.fill();}});
+  x.fillStyle='#a89f92';x.font='10px sans-serif';
+  x.fillText(mx.toFixed(2)+unit,8,12);x.fillText(mn.toFixed(2)+unit,8,H-2);
+}
 function openDetail(sel,refresh){
   selected=sel;detail.classList.add('show');
   if(sel.kind==='tank'){
     const t=tanks.find(x=>x.id===sel.id),b=t.batch,st=tankStatus(t);
-    dIcon.textContent='🛢';dTitle.textContent=`발효 탱크 T${t.id}`;
-    dSub.textContent=st.txt;
-    if(!b){dBody.innerHTML=`<div class="kv"><span>상태</span><b>비어있음</b></div>
-      <button class="btn-primary" style="margin-top:8px" onclick="closeDetail();openBrewModal(${t.id})">이 탱크에 담금</button>`;return;}
-    const elapsedH=Math.max(0,(simT-b.startT)/3600000);
+    dIcon.textContent='🛢';dTitle.textContent=`발효 탱크 T${t.id}`;dSub.textContent=st.txt;
+    if(!b){dBody.innerHTML=`<div class="kv"><span>상태</span><b>비어있음 · 세척 완료</b></div>
+      <button class="btn-primary" style="margin-top:8px;width:100%" onclick="closeDetail();openBrewModal(${t.id})">이 탱크에 담금</button>`;return;}
+    const eh=Math.max(0,(simT-b.startT)/3600000);
+    const log=(tankLog[b.id]||[]);
     dBody.innerHTML=`
-      <div class="kv"><span>배치</span><b>B${b.id} · ${b.type==='인삼'?'인삼막걸리':'생막걸리'}</b></div>
+      <div class="kv"><span>배치 (전표)</span><b>${b.id}</b></div>
+      <div class="kv"><span>종류</span><b>${b.type==='인삼'?'인삼막걸리':'생막걸리'}</b></div>
       <div class="kv"><span>용량 / 잔량</span><b>${b.vol}L / ${Math.round(b.remain)}L</b></div>
-      <div class="kv"><span>발효 시간</span><b>${Math.round(elapsedH)}h / ${b.targetH}h</b></div>
+      <div class="kv"><span>발효 시간</span><b>${Math.round(eh)}h / ${b.targetH}h</b></div>
       <div class="pbar"><i style="width:${Math.min(100,b.prog*100)}%"></i></div>
-      <div class="kv"><span>산도</span><b style="color:${b.acid>0.55?'#ff9d9d':'var(--brew)'}">${b.acid}</b></div>
-      <div class="kv"><span>품온</span><b>${b.temp}℃</b></div>
+      <div class="kv"><span>산도</span><b style="color:${b.acid>0.55?'#ff9d9d':'var(--accent2)'}">${b.acid}</b></div>
+      <div class="kv"><span>품온 / 발효실</span><b>${b.temp}℃ / ${rooms.brew.toFixed(1)}℃</b></div>
+      <div class="sec">산도 추이 <span style="color:var(--faint)">(○=실측/IoT)</span></div>
+      <canvas class="spark" id="spAcid"></canvas>
+      <div class="sec">품온 추이</div>
+      <canvas class="spark" id="spTemp"></canvas>
       <div class="row2" style="margin-top:6px">
-        <button class="btn-ghost" onclick="recordAcid(batches.find(x=>x.id===${b.id}))">📋 산도 기록</button>
-        ${b.status==='완료'||b.status==='병입중'?`<button class="btn-primary" onclick="closeDetail();openBottleModal(${b.id})">🍾 병입</button>`:
-          b.status==='이상'?`<button class="btn-danger" onclick="resolveBatch(${b.id})">이상 처리</button>`:
+        <button class="btn-ghost" onclick="openMeasureModal('${b.id}')">📋 실측 입력</button>
+        ${b.status==='완료'||b.status==='병입중'?`<button class="btn-primary" onclick="closeDetail();openBottleModal('${b.id}')">🍾 병입</button>`:
+          b.status==='이상'?`<button class="btn-danger" onclick="resolveBatch('${b.id}')">이상 처리</button>`:
           `<button class="btn-ghost" disabled style="opacity:.5">발효 중</button>`}
       </div>
-      <div class="hud-sec">배치 일지</div>
-      <div id="dLog">${diary.filter(x=>x.batch===`B${b.id}(T${b.tank})`).slice(-8).map(x=>`<div><b>${fmtD(x.d)}</b> ${x.text}</div>`).join('')||'기록 없음'}</div>`;
+      <div class="sec">📋 실측 기록</div>
+      <div class="mcard">${(tankLog[b.id]||[]).filter(l=>l.src!=='auto').slice(-3).reverse().map(l=>
+        `<div class="mrow"><span>${fmtD(l.t)}</span><span>산도 ${l.acid} / ${l.temp}℃ <em style="color:var(--faint);font-style:normal">${l.src}</em></span></div>`).join('')
+        ||'<div class="mrow"><span>실측 기록 없음</span><span></span></div>'}
+        <button class="btn-ghost" style="width:100%;margin-top:6px;padding:8px" onclick="openErp('mon')">더 보기</button></div>
+      ${b.status==='이상'?`<button class="btn-danger" style="width:100%" onclick="dumpBatch('${b.id}')">🗑 배치 폐기 (원액 ${Math.round(b.remain)}L)</button>`:''}
+      <div class="sec">배치 일지</div>
+      <div id="dLog">${diary.filter(x=>x.batch===`B${b.id}(T${b.tank})`||x.doc===b.id).slice(-8).map(x=>`<div><b>${fmtD(x.d)}</b> ${x.text}</div>`).join('')||'기록 없음'}</div>`;
+    sparkline('spAcid',log.map(l=>({v:l.acid,src:l.src})),'#e8c37a','');
+    sparkline('spTemp',log.map(l=>({v:l.temp,src:l.src})),'#5b9cf6','℃');
   }else if(sel.kind==='mat'){
     const m=sel.name;
-    dIcon.textContent='📦';dTitle.textContent=m;
-    dSub.textContent='자재 창고';
+    dIcon.textContent='📦';dTitle.textContent=m;dSub.textContent='자재 창고';
     dBody.innerHTML=`<div class="kv"><span>보유</span><b>${fmt(inv[m])}${MATS[m][1]}</b></div>
       <div class="kv"><span>부족 기준</span><b>${MATS[m][2]}${MATS[m][1]} 이하</b></div>
-      <button class="btn-primary" style="margin-top:8px" onclick="closeDetail();openStockModal('${m}')">입고 등록</button>`;
+      <button class="btn-primary" style="margin-top:8px;width:100%" onclick="closeDetail();openStockModal('${m}')">입고 등록</button>`;
   }else if(sel.kind==='pallet'){
-    dIcon.textContent='🍾';dTitle.textContent='완제품 팔레트';dSub.textContent='병입·포장';
+    dIcon.textContent='🍾';dTitle.textContent='완제품 팔레트';dSub.textContent='병입·포장실';
     dBody.innerHTML=Object.keys(PRODUCTS).map(p=>
       `<div class="kv"><span>${p}</span><b>${fmt(fg[p])}병</b></div>`).join('')+
-      `<button class="btn-primary" style="margin-top:8px" onclick="closeDetail();openShipModal()">🚚 출고·판매</button>`;
+      `<div class="row2" style="margin-top:8px">
+        <button class="btn-primary" onclick="closeDetail();openShipModal()">🚚 출고</button>
+        <button class="btn-ghost" onclick="closeDetail();openDisposeModal()">🗑 폐기</button></div>`;
   }
 }
 function closeDetail(){selected=null;detail.classList.remove('show');}
 dClose.onclick=closeDetail;
-function resolveBatch(id){const b=batches.find(x=>x.id===id);if(!b)return;
-  b.status='완료';logDiary(b,'산도 이상 확인 — 조기 발효 종료 처리');
-  feed(`T${b.tank} 이상 처리 → 발효 종료`);openDetail(selected,true);refreshHUD();}
 
-/* ══════════ 모달 ══════════ */
+/* ══════ 모달 ══════ */
 const modalBg=document.getElementById('modalBg'),modalBox=document.getElementById('modalBox');
 modalBg.onclick=e=>{if(e.target===modalBg)modalBg.classList.remove('show');};
 function modal(html){modalBox.innerHTML=html;modalBg.classList.add('show');}
@@ -660,7 +884,7 @@ function openBrewModal(pre){
   const free=tanks.filter(t=>!t.batch);
   if(!free.length)return feed('⚠ 빈 탱크가 없어요');
   modal(`<h3>🍶 담금 (새 배치)</h3>
-    <div class="sub">재료는 800L 기준 쌀분 4포·입국 1포·물엿 0.5통이 자동 소요됩니다 (용량 비례).</div>
+    <div class="sub">800L 기준 쌀분 4포·입국 1포·물엿 0.5통 자동 소요 (용량 비례) · 전표 자동 채번</div>
     <div class="field"><label>탱크</label><select id="mTank">${free.map(t=>`<option value="${t.id}" ${pre===t.id?'selected':''}>T${t.id}</option>`).join('')}</select></div>
     <div class="field"><label>종류</label><select id="mType" onchange="mVol.value=this.value==='인삼'?380:800;brewCalc()">
       <option value="생">생막걸리</option><option value="인삼">인삼막걸리</option></select></div>
@@ -669,204 +893,505 @@ function openBrewModal(pre){
       <div class="field"><label>목표 발효시간 (h)</label><input id="mHour" type="number" value="120"></div>
     </div>
     <div class="calc" id="mCalc"></div>
+    <div id="mFc"></div>
     <div class="row2"><button class="btn-ghost" onclick="closeModal()">취소</button>
     <button class="btn-primary" id="mGo">담금 시작</button></div>`);
   window.brewCalc=()=>{
-    const v=+mVol.value||0,ginseng=mType.value==='인삼';
-    const s=v/800;
-    mCalc.innerHTML=`재료 소요 — 쌀분 <b>${(4*s).toFixed(1)}포</b> · 입국 <b>${(1*s).toFixed(1)}포</b> · 물엿 <b>${(.5*s).toFixed(1)}통</b>${ginseng?` · 인삼 <b>${Math.round(400*(v/380))}g</b>`:''}<br>
-      예상 재료비 <b>${fmtW(v*L_COST)}</b> (270원/L)`;
+    const v=+mVol.value||0,g=mType.value==='인삼',s=v/800;
+    mCalc.innerHTML=`재료 — 쌀분 <b>${(4*s).toFixed(1)}포</b> · 입국 <b>${s.toFixed(1)}포</b> · 물엿 <b>${(.5*s).toFixed(1)}통</b>${g?` · 인삼 <b>${Math.round(400*(v/380))}g</b>`:''}<br>예상 재료비 <b>${fmtW(v*L_COST)}</b> (270원/L)`;
+    const iss=forecast(14,[{type:'brew',vol:v,typ:mType.value,at:0,hours:+mHour.value||120}])
+      .filter(i=>i.lv==='crit').slice(0,2);
+    mFc.innerHTML=iss.length?`<div class="warnline">🔮 사전예측: ${iss.map(i=>i.msg).join('<br>')}</div>`:'';
   };brewCalc();
-  mGo.onclick=()=>{startBrew(+mTank.value,mType.value,+mVol.value,+mHour.value);closeModal();};
+  mGo.onclick=()=>{if(startBrew(+mTank.value,mType.value,+mVol.value,+mHour.value))closeModal();};
 }
-
 function openBottleModal(pre){
   const ready=batches.filter(b=>b.status==='완료'||b.status==='병입중');
   if(!ready.length)return feed('⚠ 발효 완료된 배치가 없어요');
   modal(`<h3>🍾 병입</h3>
-    <div class="field"><label>배치</label><select id="mBatch" onchange="botCalc()">
-      ${ready.map(b=>`<option value="${b.id}" ${pre===b.id?'selected':''}>B${b.id} (T${b.tank}) ${b.type==='인삼'?'인삼':'생'} · 잔량 ${Math.round(b.remain)}L</option>`).join('')}</select></div>
+    <div class="field"><label>배치</label><select id="mBatch" onchange="botFill()">
+      ${ready.map(b=>`<option value="${b.id}" ${pre===b.id?'selected':''}>${b.id} (T${b.tank}) ${b.type==='인삼'?'인삼':'생'} · 잔량 ${Math.round(b.remain)}L</option>`).join('')}</select></div>
     <div class="field"><label>제품</label><select id="mProd" onchange="botFill()">
       ${Object.keys(PRODUCTS).map(p=>`<option>${p}</option>`).join('')}</select></div>
     <div class="field"><label>병입 수량 (병)</label><input id="mCount" type="number" oninput="botCalc()"></div>
     <div class="calc" id="mCalc2"></div>
     <div class="row2"><button class="btn-ghost" onclick="closeModal()">취소</button>
     <button class="btn-primary" id="mGo2">병입 실행</button></div>`);
-  window.botFill=()=>{
-    const b=batches.find(x=>x.id===+mBatch.value),P=PRODUCTS[mProd.value];
-    mCount.value=Math.floor(b.remain/P.size);botCalc();
-  };
+  window.botFill=()=>{const b=batches.find(x=>x.id===mBatch.value),P=PRODUCTS[mProd.value];
+    mCount.value=Math.floor(b.remain/P.size);botCalc();};
   window.botCalc=()=>{
-    const b=batches.find(x=>x.id===+mBatch.value),P=PRODUCTS[mProd.value];
-    const n=+mCount.value||0,boxes=P.perBox?Math.ceil(n/P.perBox):0;
+    const b=batches.find(x=>x.id===mBatch.value),P=PRODUCTS[mProd.value];
+    const n=+mCount.value||0,bx=P.perBox?Math.ceil(n/P.perBox):0;
     mCalc2.innerHTML=`원액 <b>${(n*P.size).toFixed(1)}L</b> / 잔량 ${Math.round(b.remain)}L<br>
-      자재 — ${P.bottle} <b>${fmt(n)}</b>${P.bottle!=='말통'?` · 뚜껑 <b>${fmt(n)}</b>`:''}${boxes?` · 박스 <b>${boxes}</b>`:''}<br>
-      병당 원가 <b>${fmtW(P.cost)}</b> · 판매가 ${fmtW(P.price)} · 공헌이익 <b>${fmtW(P.price-P.cost)}</b>/병`;
+      자재 — ${P.bottle} <b>${fmt(n)}</b>${P.bottle!=='말통'?` · 뚜껑 <b>${fmt(n)}</b>`:''}${bx?` · 박스 <b>${bx}</b>`:''}<br>
+      병당 원가 <b>${fmtW(P.cost)}</b> · 공헌이익 <b>${fmtW(P.price-P.cost)}</b>/병`;
   };botFill();
-  mGo2.onclick=()=>{doBottle(+mBatch.value,mProd.value,+mCount.value);closeModal();};
+  mGo2.onclick=()=>{if(doBottle(mBatch.value,mProd.value,+mCount.value))closeModal();};
 }
-
 function openShipModal(){
   modal(`<h3>🚚 출고·판매</h3>
-    <div class="field"><label>제품</label><select id="mProd3" onchange="shipCalc()">
-      ${Object.keys(PRODUCTS).map(p=>`<option>${p}</option>`).join('')}</select></div>
+    <div class="field"><label>제품</label><select id="mP" onchange="shipCalc(1)">${Object.keys(PRODUCTS).map(p=>`<option>${p}</option>`).join('')}</select></div>
     <div class="row2">
-      <div class="field"><label>수량 (병)</label><input id="mQty3" type="number" value="12" oninput="shipCalc()"></div>
-      <div class="field"><label>단가 (원)</label><input id="mUnit3" type="number" oninput="shipCalc()"></div>
-    </div>
-    <div class="field"><label>거래처</label><input id="mClient3" list="clientList" placeholder="거래처명">
-      <datalist id="clientList">${CLIENTS.map(c=>`<option>${c}</option>`).join('')}</datalist></div>
-    <div class="calc" id="mCalc3"></div>
+      <div class="field"><label>수량 (병)</label><input id="mQ" type="number" value="12" oninput="shipCalc()"></div>
+      <div class="field"><label>단가 (원)</label><input id="mU" type="number" oninput="shipCalc()"></div></div>
+    <div class="field"><label>거래처</label><input id="mC" list="cl" placeholder="거래처명" value="${(sales.filter(s=>s.kind==='판매').at(-1)||{}).client||''}"><datalist id="cl">${CLIENTS.map(c=>`<option>${c}</option>`).join('')}</datalist></div>
+    <div class="calc" id="mC3"></div>
     <div class="row2"><button class="btn-ghost" onclick="closeModal()">취소</button>
     <button class="btn-primary" id="mGo3">출고 등록</button></div>`);
-  window.shipCalc=()=>{
-    const P=PRODUCTS[mProd3.value];
-    if(!mUnit3.value||mUnit3.dataset.prod!==mProd3.value){mUnit3.value=P.price;mUnit3.dataset.prod=mProd3.value;}
-    const q=+mQty3.value||0,u=+mUnit3.value||0;
-    mCalc3.innerHTML=`재고 <b>${fmt(fg[mProd3.value])}병</b><br>
-      매출 <b>${fmtW(q*u)}</b> · 공헌이익 <b>${fmtW(q*(u-P.cost))}</b>`;
-  };shipCalc();
-  mGo3.onclick=()=>{
-    const c=mClient3.value.trim()||'직판';
-    doShip(mProd3.value,+mQty3.value,c,+mUnit3.value);closeModal();};
+  window.shipCalc=re=>{const P=PRODUCTS[mP.value];
+    if(re||!mU.value)mU.value=P.price;
+    const q=+mQ.value||0,u=+mU.value||0;
+    mC3.innerHTML=`재고 <b>${fmt(fg[mP.value])}병</b><br>매출 <b>${fmtW(q*u)}</b> · 공헌이익 <b>${fmtW(q*(u-P.cost))}</b>`;};
+  shipCalc(1);
+  mGo3.onclick=()=>{if(doShip(mP.value,+mQ.value,mC.value.trim()||'직판',+mU.value))closeModal();};
 }
-
+function openReturnModal(){
+  modal(`<h3>↩ 반품 등록</h3>
+    <div class="sub">판매분 반품 — 매출 차감·수불 기록. 재고 복귀 또는 즉시 폐기를 선택하세요.</div>
+    <div class="field"><label>제품</label><select id="rP">${Object.keys(PRODUCTS).map(p=>`<option>${p}</option>`).join('')}</select></div>
+    <div class="row2">
+      <div class="field"><label>수량 (병)</label><input id="rQ" type="number" value="1"></div>
+      <div class="field"><label>단가 (원)</label><input id="rU" type="number"></div></div>
+    <div class="field"><label>거래처</label><input id="rC" list="cl2" placeholder="거래처명"><datalist id="cl2">${CLIENTS.map(c=>`<option>${c}</option>`).join('')}</datalist></div>
+    <div class="field"><label>처리</label><div class="seg" id="rSeg">
+      <button class="on" data-v="0">재고 복귀</button><button data-v="1">즉시 폐기</button></div></div>
+    <div class="row2"><button class="btn-ghost" onclick="closeModal()">취소</button>
+    <button class="btn-primary" id="rGo">반품 등록</button></div>`);
+  rU.value=PRODUCTS[rP.value].price;
+  rP.onchange=()=>rU.value=PRODUCTS[rP.value].price;
+  let disp=0;
+  rSeg.onclick=e=>{if(e.target.dataset.v!=null){disp=+e.target.dataset.v;
+    rSeg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e.target));}};
+  rGo.onclick=()=>{if(doReturn(rP.value,+rQ.value,rC.value.trim()||'직판',+rU.value,disp))closeModal();};
+}
+function openDisposeModal(){
+  modal(`<h3>🗑 폐기 등록</h3>
+    <div class="field"><label>제품</label><select id="dP">${Object.keys(PRODUCTS).map(p=>`<option>${p}</option>`).join('')}</select></div>
+    <div class="row2">
+      <div class="field"><label>수량 (병)</label><input id="dQ" type="number" value="1"></div>
+      <div class="field"><label>사유</label><input id="dR" placeholder="유통기한 경과 등"></div></div>
+    <div class="row2"><button class="btn-ghost" onclick="closeModal()">취소</button>
+    <button class="btn-primary" id="dGo">폐기 등록</button></div>`);
+  dGo.onclick=()=>{if(doDispose(dP.value,+dQ.value,dR.value))closeModal();};
+}
 function openStockModal(pre){
   modal(`<h3>📦 자재 입고</h3>
-    <div class="field"><label>자재</label><select id="mMat">${Object.keys(MATS).map(m=>`<option ${pre===m?'selected':''}>${m}</option>`).join('')}</select></div>
-    <div class="field"><label>수량</label><input id="mMQty" type="number" value="10"></div>
+    <div class="field"><label>자재</label><select id="sM">${Object.keys(MATS).map(m=>`<option ${pre===m?'selected':''}>${m}</option>`).join('')}</select></div>
+    <div class="field"><label>수량</label><input id="sQ" type="number" value="10"></div>
     <div class="row2"><button class="btn-ghost" onclick="closeModal()">취소</button>
-    <button class="btn-primary" id="mGo4">입고</button></div>`);
-  mGo4.onclick=()=>{doRestock(mMat.value,+mMQty.value);closeModal();};
+    <button class="btn-primary" id="sGo">입고</button></div>`);
+  sGo.onclick=()=>{if(doRestock(sM.value,+sQ.value))closeModal();};
+}
+function openMeasureModal(bid){
+  const b=batches.find(x=>x.id===bid);if(!b)return;
+  modal(`<h3>📋 실측값 입력 — T${b.tank}</h3>
+    <div class="sub">산도계·온도계로 잰 값을 기록하면 모니터링 곡선이 실측 기준으로 보정되고 생산일지에 남습니다. 한쪽만 입력해도 됩니다.</div>
+    <div class="row2">
+      <div class="field"><label>산도 (현재 ${b.acid})</label><input id="msA" type="number" step="0.01" placeholder="${b.acid}"></div>
+      <div class="field"><label>품온 ℃ (현재 ${b.temp})</label><input id="msT" type="number" step="0.1" placeholder="${b.temp}"></div></div>
+    <div class="row2"><button class="btn-ghost" onclick="closeModal()">취소</button>
+    <button class="btn-primary" id="msGo">기록</button></div>`);
+  msGo.onclick=()=>{if(msA.value===''&&msT.value==='')return feed('⚠ 값을 입력하세요');
+    recordMeasure(bid,msA.value,msT.value);closeModal();
+    if(selected)openDetail(selected,true);};
 }
 
-/* ══════════ 장부 ══════════ */
-const ledgerEl=document.getElementById('ledger'),lbody=document.getElementById('lbody');
-let lTab='sales';
-btnLedger.onclick=actBook.onclick=()=>{ledgerEl.classList.add('show');renderLedger();};
-lClose.onclick=()=>ledgerEl.classList.remove('show');
-document.querySelectorAll('.ltab').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('.ltab').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on');lTab=b.dataset.t;renderLedger();});
+/* ══════ ERP 센터 ══════ */
+const erp=document.getElementById('erp'),ebody=document.getElementById('ebody'),ebar=document.getElementById('ebar');
+let eTab='home',eMonth='';
+function openErp(tab){eTab=tab||'home';
+  document.querySelectorAll('.etab').forEach(x=>x.classList.toggle('on',x.dataset.t===eTab));
+  erp.classList.add('show');renderErp();}
+btnErp.onclick=actErp2.onclick=()=>openErp('home');
+eClose.onclick=()=>erp.classList.remove('show');
+document.querySelectorAll('.etab').forEach(b=>b.onclick=()=>{eTab=b.dataset.t;
+  document.querySelectorAll('.etab').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderErp();});
 
-function renderLedger(){
-  if(lTab==='sales')return renderSales();
-  if(lTab==='subul')return renderSubul();
-  if(lTab==='diary')return renderDiary();
-  renderInv();
+function monthsAvail(){
+  const s=new Set([monthKey(simT)]);
+  subul.forEach(r=>s.add(monthKey(r.d)));sales.forEach(r=>s.add(monthKey(r.d)));diary.forEach(r=>s.add(monthKey(r.d)));
+  return[...s].sort();
 }
-function renderSales(){
+function monthBar(){
+  const ms=monthsAvail();if(!eMonth||!ms.includes(eMonth))eMonth=ms[ms.length-1];
+  return `<label style="font-size:.8rem;color:var(--dim)">조회 월</label>
+    <select id="eMon" onchange="eMonth=this.value;renderErp()">${ms.map(m=>`<option ${m===eMonth?'selected':''}>${m}</option>`).join('')}</select>`;
+}
+function renderErp(){
+  ebar.innerHTML=['subul','diary','sales','mon'].includes(eTab)?monthBar():'';
+  if(eTab==='home')return renderHome();
+  if(eTab==='mon')return renderMon();
+  if(eTab==='subul')return renderSubul();
+  if(eTab==='diary')return renderDiary();
+  if(eTab==='sales')return renderSales();
+  if(eTab==='inv')return renderInv();
+  if(eTab==='fc')return renderForecast();
+  renderExp();
+}
+const inMonth=r=>monthKey(r.d)===eMonth;
+
+function renderHome(){
+  const mk=monthKey(simT);
+  const mS=sales.filter(s=>monthKey(s.d)===mk).reduce((s,x)=>s+x.amount,0);
   const total=sales.reduce((s,x)=>s+x.amount,0);
   const margin=sales.reduce((s,x)=>s+x.qty*(x.unit-PRODUCTS[x.product].cost),0);
-  const mk=monthKey(simT);
-  const mSales=sales.filter(s=>monthKey(s.d)===mk).reduce((s,x)=>s+x.amount,0);
-  const bepPct=Math.min(100,Math.round(mSales/BEP*100));
-  const net=mSales*0.59-FIXED_COST;
-  // 월별 집계
-  const byM={},byP={},byC={};
-  sales.forEach(s=>{byM[monthKey(s.d)]=(byM[monthKey(s.d)]||0)+s.amount;
-    byP[s.product]=(byP[s.product]||0)+s.amount;byC[s.client]=(byC[s.client]||0)+s.amount;});
-  lbody.innerHTML=`
+  const rtn=sales.filter(s=>s.kind==='반품').reduce((s,x)=>s-x.amount,0);
+  const bepPct=Math.min(100,Math.round(mS/BEP*100));
+  const net=mS*0.59-FIXED_COST;
+  const byM={};sales.forEach(s=>byM[monthKey(s.d)]=(byM[monthKey(s.d)]||0)+s.amount);
+  const done=batches.filter(b=>b.status==='완료'||b.status==='병입중').length;
+  const lows=Object.keys(MATS).filter(m=>inv[m]<=MATS[m][2]);
+  ebody.innerHTML=`
     <div class="kpi-row">
-      <div class="kpi"><div class="lab">누적 매출</div><div class="val">${fmtW(total)}</div></div>
-      <div class="kpi"><div class="lab">이달 매출 (${mk})</div><div class="val">${fmtW(mSales)}</div></div>
-      <div class="kpi"><div class="lab">누적 공헌이익 (실측원가)</div><div class="val" style="color:var(--ok)">${fmtW(margin)}</div></div>
+      <div class="kpi"><div class="lab">이달 매출 (${mk})</div><div class="val">${fmtW(mS)}</div></div>
+      <div class="kpi"><div class="lab">누적 매출 (반품 반영)</div><div class="val">${fmtW(total)}</div></div>
+      <div class="kpi"><div class="lab">누적 반품액</div><div class="val" style="color:#ff9d9d">${fmtW(rtn)}</div></div>
+      <div class="kpi"><div class="lab">누적 공헌이익</div><div class="val" style="color:var(--ok)">${fmtW(margin)}</div></div>
       <div class="kpi"><div class="lab">손익분기 진행 (월 508만)</div><div class="val">${bepPct}%</div>
         <div class="pbar" style="margin-top:6px"><i style="width:${bepPct}%"></i></div></div>
-      <div class="kpi"><div class="lab">이달 예상 순이익 (공헌 59% − 고정비 300만)</div>
+      <div class="kpi"><div class="lab">누적 손실 (폐기·파손)</div><div class="val" style="color:#ff9d9d">${fmtW(lossLog.reduce((s,l)=>s+l.cost,0))}</div></div>
+      <div class="kpi"><div class="lab">이달 예상 순이익</div>
         <div class="val" style="color:${net>=0?'var(--ok)':'#ff9d9d'}">${fmtW(net)}</div></div>
     </div>
-    <canvas class="chart" id="chartM" height="150"></canvas>
+    <div class="h4">오늘 할 일</div>
     <div class="kpi-row">
-      <div class="kpi" style="flex:1;min-width:240px"><div class="lab">제품별 매출</div><div id="pBars"></div></div>
-      <div class="kpi" style="flex:1;min-width:240px"><div class="lab">거래처별 매출</div><div id="cBars"></div></div>
+      <div class="kpi"><div class="lab">병입 대기 배치</div><div class="val">${done}건</div></div>
+      <div class="kpi"><div class="lab">발효 중</div><div class="val">${batches.filter(b=>b.status==='발효중').length}기</div></div>
+      <div class="kpi"><div class="lab">자재 부족</div><div class="val" style="color:${lows.length?'#ff9d9d':'var(--ok)'}">${lows.length?lows.join(', '):'없음'}</div></div>
+      <div class="kpi"><div class="lab">완제품 총 재고</div><div class="val">${fmt(Object.values(fg).reduce((s,v)=>s+v,0))}병</div></div>
     </div>
-    <div class="tbl-wrap"><table><thead><tr><th>일시</th><th>거래처</th><th>제품</th><th>수량</th><th>단가</th><th>금액</th></tr></thead>
-    <tbody>${sales.slice().reverse().map(s=>`<tr><td>${fmtD(s.d)}</td><td>${s.client}</td><td>${s.product}</td>
-      <td>${fmt(s.qty)}</td><td>${fmt(s.unit)}</td><td>${fmt(s.amount)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">아직 판매 기록이 없어요 — 🚚 출고·판매로 등록하세요</td></tr>'}</tbody></table></div>`;
+    <div class="h4">월별 매출</div>
+    <canvas class="chart" id="chartM" height="160"></canvas>`;
   drawBars('chartM',Object.keys(byM).sort(),k=>byM[k],'#d9903f');
-  hBars('pBars',byP);hBars('cBars',byC);
+}
+function renderMon(){
+  const rows=envLog.filter(inMonth).slice(-160);
+  ebody.innerHTML=`
+    <div class="kpi-row">${ZONES.map(z=>`<div class="kpi"><div class="lab">${z.name} 현재</div>
+      <div class="val" style="color:${z.color}">${rooms[z.key].toFixed(1)}℃</div></div>`).join('')}
+      <div class="kpi"><div class="lab">IoT 연동</div><div class="val">${iot.on?'ON':'수동/시뮬'}</div></div></div>
+    <div class="h4">실별 온도 추이 (${eMonth} · 1h 간격)</div>
+    <canvas class="chart" id="chEnv" height="170"></canvas>
+    <div class="h4">발효 탱크별 산도·품온</div>
+    ${batches.filter(b=>b.status!=='소진'&&(tankLog[b.id]||[]).some(l=>monthKey(l.t)===eMonth)).map(b=>`
+      <div class="h4" style="color:var(--txt)">T${b.tank} · ${b.id} <span class="badge ${b.status==='발효중'?'b-in':b.status==='이상'?'b-out':'b-rt'}">${b.status}</span></div>
+      <canvas class="chart" id="chA_${b.tank}" height="120"></canvas>`).join('')||'<div class="empty">이 달의 탱크 기록이 없습니다</div>'}
+    <div class="h4">환경 기록 명세 (최근)</div>
+    <div class="tbl-wrap"><table><thead><tr><th>일시</th><th>발효실</th><th>포장실</th><th>창고</th></tr></thead>
+    <tbody>${rows.slice(-40).reverse().map(r=>`<tr><td>${fmtD(r.t)}</td><td>${r.brew}℃</td><td>${r.pack}℃</td><td>${r.store}℃</td></tr>`).join('')||'<tr><td colspan="4" class="empty">기록 없음</td></tr>'}</tbody></table></div>`;
+  drawLines('chEnv',rows.map(r=>r.t),[
+    {vals:rows.map(r=>r.brew),color:'#d9903f',label:'발효실'},
+    {vals:rows.map(r=>r.pack),color:'#5b9cf6',label:'포장실'},
+    {vals:rows.map(r=>r.store),color:'#4fc98a',label:'창고'}]);
+  batches.forEach(b=>{
+    const lg=(tankLog[b.id]||[]).filter(l=>monthKey(l.t)===eMonth);
+    if(!lg.length)return;
+    drawLines('chA_'+b.tank,lg.map(l=>l.t),[
+      {vals:lg.map(l=>l.acid*40),color:'#e8c37a',label:'산도×40'},
+      {vals:lg.map(l=>l.temp),color:'#5b9cf6',label:'품온℃'}],
+      lg.map(l=>l.src));
+  });
+}
+function drawLines(id,ts,series,srcs){
+  const c=document.getElementById(id);if(!c)return;
+  const W=c.clientWidth||700,H=+c.getAttribute('height');
+  c.width=W*devicePixelRatio;c.height=H*devicePixelRatio;
+  const x=c.getContext('2d');x.scale(devicePixelRatio,devicePixelRatio);
+  if(!ts.length){x.fillStyle='#a89f92';x.font='12px sans-serif';x.textAlign='center';
+    x.fillText('기록이 쌓이면 표시됩니다',W/2,H/2);return;}
+  const all=series.flatMap(s=>s.vals),mn=Math.min(...all),mx=Math.max(...all),rg=(mx-mn)||1;
+  series.forEach(s=>{
+    x.strokeStyle=s.color;x.lineWidth=1.8;x.beginPath();
+    s.vals.forEach((v,i)=>{const px=42+(W-56)*i/(ts.length-1||1),py=H-22-(H-44)*(v-mn)/rg;
+      i?x.lineTo(px,py):x.moveTo(px,py);});
+    x.stroke();});
+  if(srcs)series[0].vals.forEach((v,i)=>{if(srcs[i]==='실측'||srcs[i]==='iot'){
+    const px=42+(W-56)*i/(ts.length-1||1),py=H-22-(H-44)*(v-mn)/rg;
+    x.fillStyle='#fff';x.beginPath();x.arc(px,py,3,0,7);x.fill();}});
+  x.fillStyle='#a89f92';x.font='10px sans-serif';x.textAlign='left';
+  x.fillText(mx.toFixed(1),4,16);x.fillText(mn.toFixed(1),4,H-14);
+  series.forEach((s,i)=>{x.fillStyle=s.color;x.fillText('● '+s.label,42+i*84,12);});
+  x.textAlign='center';
+  x.fillText(fmtD(ts[0]),70,H-4);x.fillText(fmtD(ts[ts.length-1]),W-60,H-4);
+}
+/* 수불상황표: 월 집계 + 명세 */
+function subulSummary(mk){
+  const res={};
+  Object.keys(PRODUCTS).forEach(p=>res[p]={open:0,in:0,rt:0,out:0,ds:0,etc:0});
+  subul.forEach(r=>{
+    const m=monthKey(r.d),R=res[r.product];if(!R)return;
+    if(m<mk)R.open+=r.qty;
+    else if(m===mk){
+      if(r.type==='생산입고')R.in+=r.qty;
+      else if(r.type==='반품입고')R.rt+=r.qty;
+      else if(r.type==='판매출고')R.out+=-r.qty;
+      else if(r.type==='폐기출고')R.ds+=-r.qty;
+      else R.etc+=-r.qty;
+    }});
+  return res;
+}
+function renderSubul(){
+  const sum=subulSummary(eMonth);
+  const rows=subul.filter(inMonth);
+  const L=p=>PRODUCTS[p].size;
+  ebody.innerHTML=`
+    <div class="sub" style="margin-bottom:10px;color:var(--dim);font-size:.8rem">
+    주류 수불상황표 (${eMonth}) — 전월이월·당월 입출고·월말재고를 병수와 환산 리터로 집계합니다. 세무 신고 전 관할 확인용 보조 장부입니다.</div>
+    <div class="h4">월 집계</div>
+    <div class="tbl-wrap"><table><thead><tr><th>제품</th><th>전월이월</th><th>생산입고</th><th>반품입고</th><th>판매출고</th><th>폐기</th><th>월말재고</th><th>재고 환산(L)</th></tr></thead>
+    <tbody>${Object.keys(PRODUCTS).map(p=>{const r=sum[p];
+      const end=r.open+r.in+r.rt-r.out-r.ds-r.etc;
+      return `<tr><td>${p}</td><td class="num">${fmt(r.open)}</td><td class="num">${fmt(r.in)}</td>
+      <td class="num">${fmt(r.rt)}</td><td class="num">${fmt(r.out)}</td><td class="num">${fmt(r.ds)}</td>
+      <td class="num"><b>${fmt(end)}</b></td><td class="num">${(end*L(p)).toFixed(1)}</td></tr>`;}).join('')}</tbody></table></div>
+    <div class="h4">명세 (${rows.length}건)</div>
+    <div class="tbl-wrap"><table><thead><tr><th>일시</th><th>전표</th><th>구분</th><th>제품</th><th>수량</th><th>환산L</th><th>잔량</th></tr></thead>
+    <tbody>${rows.slice().reverse().map(r=>`<tr><td>${fmtD(r.d)}</td><td>${r.doc||''}</td>
+      <td><span class="badge b-${SUBUL_TYPES[r.type]}">${r.type}</span></td>
+      <td>${r.product}</td><td class="num">${r.qty>0?'+':''}${fmt(r.qty)}</td>
+      <td class="num">${r.liters>0?'+':''}${r.liters}</td><td class="num">${fmt(r.stock)}</td></tr>`).join('')
+      ||'<tr><td colspan="7" class="empty">이 달 기록 없음</td></tr>'}</tbody></table></div>`;
+}
+function renderDiary(){
+  const rows=diary.filter(inMonth);
+  ebody.innerHTML=`<div class="sub" style="margin-bottom:10px;color:var(--dim);font-size:.8rem">
+    생산일지 (${eMonth}) — 담금·발효 관리(산도/품온 실측)·병입·자재 입고가 배치·전표 단위로 기록됩니다.</div>
+    <div class="tbl-wrap"><table><thead><tr><th>일시</th><th>배치</th><th>전표</th><th style="text-align:left">내용</th></tr></thead>
+    <tbody>${rows.slice().reverse().map(r=>`<tr><td>${fmtD(r.d)}</td><td>${r.batch}</td><td>${r.doc||''}</td>
+      <td style="text-align:left">${r.text}</td></tr>`).join('')
+      ||'<tr><td colspan="4" class="empty">이 달 기록 없음</td></tr>'}</tbody></table></div>`;
+}
+function renderSales(){
+  const rows=sales.filter(inMonth);
+  const mS=rows.reduce((s,x)=>s+x.amount,0);
+  const rtn=rows.filter(r=>r.kind==='반품').reduce((s,x)=>s-x.amount,0);
+  const margin=rows.reduce((s,x)=>s+x.qty*(x.unit-PRODUCTS[x.product].cost),0);
+  const byP={},byC={};
+  rows.forEach(s=>{byP[s.product]=(byP[s.product]||0)+s.amount;byC[s.client]=(byC[s.client]||0)+s.amount;});
+  ebody.innerHTML=`
+    <div class="kpi-row">
+      <div class="kpi"><div class="lab">${eMonth} 순매출 (반품 반영)</div><div class="val">${fmtW(mS)}</div></div>
+      <div class="kpi"><div class="lab">반품액</div><div class="val" style="color:#ff9d9d">${fmtW(rtn)}</div></div>
+      <div class="kpi"><div class="lab">공헌이익</div><div class="val" style="color:var(--ok)">${fmtW(margin)}</div></div>
+      <div class="kpi"><div class="lab">건수</div><div class="val">${rows.length}건</div></div></div>
+    <div class="kpi-row">
+      <div class="kpi" style="min-width:250px"><div class="lab">제품별</div><div id="pB"></div></div>
+      <div class="kpi" style="min-width:250px"><div class="lab">거래처별</div><div id="cB"></div></div></div>
+    <div class="tbl-wrap"><table><thead><tr><th>일시</th><th>전표</th><th>구분</th><th>거래처</th><th>제품</th><th>수량</th><th>단가</th><th>금액</th></tr></thead>
+    <tbody>${rows.slice().reverse().map(s=>`<tr><td>${fmtD(s.d)}</td><td>${s.doc}</td>
+      <td><span class="badge ${s.kind==='판매'?'b-in':'b-out'}">${s.kind}</span></td>
+      <td>${s.client}</td><td>${s.product}</td><td class="num">${fmt(s.qty)}</td>
+      <td class="num">${fmt(s.unit)}</td><td class="num">${fmt(s.amount)}</td></tr>`).join('')
+      ||'<tr><td colspan="8" class="empty">이 달 판매 기록 없음</td></tr>'}</tbody></table></div>`;
+  hBars('pB',byP);hBars('cB',byC);
+}
+function renderInv(){
+  ebody.innerHTML=`<div class="kpi-row">
+    <div class="kpi" style="flex:1;min-width:260px"><div class="lab">완제품 재고</div>
+      <table style="margin-top:6px"><tbody>${Object.keys(PRODUCTS).map(p=>
+        `<tr><td>${p}</td><td class="num">${fmt(fg[p])}병</td><td class="num">${(fg[p]*PRODUCTS[p].size).toFixed(1)}L</td><td class="num">원가 ${fmtW(fg[p]*PRODUCTS[p].cost)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="kpi" style="flex:1;min-width:260px"><div class="lab">자재 재고</div>
+      <table style="margin-top:6px"><tbody>${Object.keys(MATS).map(m=>
+        `<tr><td>${m}</td><td class="num">${fmt(inv[m])}${MATS[m][1]}</td><td>${inv[m]<=MATS[m][2]?'<span class="badge b-out">부족</span>':''}</td></tr>`).join('')}</tbody></table></div>
+    <div class="kpi" style="flex:1;min-width:260px"><div class="lab">발효 중 원액</div>
+      <table style="margin-top:6px"><tbody>${batches.filter(b=>b.status!=='소진').map(b=>
+        `<tr><td>${b.id} (T${b.tank})</td><td class="num">${Math.round(b.remain)}L</td><td>${b.status}</td></tr>`).join('')
+        ||'<tr><td class="empty">없음</td></tr>'}</tbody></table></div></div>`;
 }
 function drawBars(id,keys,val,color){
   const c=document.getElementById(id);if(!c)return;
-  const W=c.clientWidth||600;c.width=W*devicePixelRatio;c.height=150*devicePixelRatio;
+  const W=c.clientWidth||700;c.width=W*devicePixelRatio;c.height=160*devicePixelRatio;
   const x=c.getContext('2d');x.scale(devicePixelRatio,devicePixelRatio);
   if(!keys.length){x.fillStyle='#a89f92';x.font='13px sans-serif';x.textAlign='center';
-    x.fillText('월별 매출 차트 — 판매 등록 시 표시됩니다',W/2,80);return;}
-  const max=Math.max(...keys.map(val),1);
-  const bw=Math.min(70,(W-40)/keys.length-14);
-  keys.forEach((k,i)=>{
-    const h=val(k)/max*95,bx=30+i*(bw+14);
-    x.fillStyle=color;x.beginPath();x.roundRect(bx,125-h,bw,h,5);x.fill();
+    x.fillText('판매 등록 시 표시됩니다',W/2,85);return;}
+  const max=Math.max(...keys.map(val),1),bw=Math.min(70,(W-40)/keys.length-14);
+  keys.forEach((k,i)=>{const h=Math.max(2,val(k)/max*100),bx=30+i*(bw+14);
+    x.fillStyle=color;x.beginPath();x.roundRect(bx,132-h,bw,h,5);x.fill();
     x.fillStyle='#f3efe8';x.font='11px sans-serif';x.textAlign='center';
-    x.fillText((val(k)/10000).toFixed(0)+'만',bx+bw/2,118-h);
-    x.fillStyle='#a89f92';x.fillText(k.slice(2),bx+bw/2,140);
-  });
+    x.fillText((val(k)/10000).toFixed(0)+'만',bx+bw/2,125-h);
+    x.fillStyle='#a89f92';x.fillText(k.slice(2),bx+bw/2,148);});
 }
 function hBars(id,obj){
   const el=document.getElementById(id);if(!el)return;
   const es=Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,6);
-  const max=Math.max(...es.map(e=>e[1]),1);
+  const max=Math.max(...es.map(e=>Math.abs(e[1])),1);
   el.innerHTML=es.map(([k,v])=>`<div style="margin-top:7px;font-size:.78rem">
-    <div style="display:flex;justify-content:space-between"><span>${k}</span><span>${fmtW(v)}</span></div>
-    <div class="pbar" style="margin-top:3px"><i style="width:${v/max*100}%"></i></div></div>`).join('')
-    ||'<div class="empty" style="padding:10px">데이터 없음</div>';
-}
-function renderSubul(){
-  lbody.innerHTML=`<div class="sub" style="margin-bottom:10px;color:var(--txt-dim);font-size:.82rem">
-    주류 수불부 — 생산입고·판매출고가 자동 기록되고 제품별 잔량이 계산됩니다.</div>
-    <div class="tbl-wrap"><table><thead><tr><th>일시</th><th>구분</th><th>제품</th><th>수량</th><th>재고 잔량</th></tr></thead>
-    <tbody>${subul.slice().reverse().map(r=>`<tr><td>${fmtD(r.d)}</td>
-      <td style="color:${r.type==='생산입고'?'var(--ok)':'#ff9d9d'}">${r.type}</td>
-      <td>${r.product}</td><td>${r.qty>0?'+':''}${fmt(r.qty)}</td><td>${fmt(r.stock)}</td></tr>`).join('')
-      ||'<tr><td colspan="5" class="empty">기록 없음 — 병입/출고 시 자동 기록됩니다</td></tr>'}</tbody></table></div>`;
-}
-function renderDiary(){
-  lbody.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>일시</th><th>배치</th><th style="text-align:left">내용</th></tr></thead>
-    <tbody>${diary.slice().reverse().map(r=>`<tr><td>${fmtD(r.d)}</td><td>${r.batch}</td>
-      <td style="text-align:left">${r.text}</td></tr>`).join('')
-      ||'<tr><td colspan="3" class="empty">기록 없음 — 담금하면 생산일지가 시작됩니다</td></tr>'}</tbody></table></div>`;
-}
-function renderInv(){
-  lbody.innerHTML=`<div class="kpi-row">
-    <div class="kpi" style="flex:1;min-width:250px"><div class="lab">완제품 재고</div>
-      <table style="margin-top:6px"><tbody>${Object.keys(PRODUCTS).map(p=>
-        `<tr><td>${p}</td><td>${fmt(fg[p])}병</td><td>평가액(원가) ${fmtW(fg[p]*PRODUCTS[p].cost)}</td></tr>`).join('')}</tbody></table></div>
-    <div class="kpi" style="flex:1;min-width:250px"><div class="lab">자재 재고</div>
-      <table style="margin-top:6px"><tbody>${Object.keys(MATS).map(m=>
-        `<tr><td>${m}</td><td>${fmt(inv[m])}${MATS[m][1]}</td><td>${inv[m]<=MATS[m][2]?'⚠ 부족':''}</td></tr>`).join('')}</tbody></table></div>
-    <div class="kpi" style="flex:1;min-width:250px"><div class="lab">발효 중 원액</div>
-      <table style="margin-top:6px"><tbody>${batches.filter(b=>b.status!=='소진').map(b=>
-        `<tr><td>B${b.id} (T${b.tank})</td><td>${Math.round(b.remain)}L</td><td>${b.status}</td></tr>`).join('')
-        ||'<tr><td class="empty">없음</td></tr>'}</tbody></table></div></div>`;
+    <div style="display:flex;justify-content:space-between"><span>${k}</span><span class="num">${fmtW(v)}</span></div>
+    <div class="pbar" style="margin-top:3px"><i style="width:${Math.abs(v)/max*100}%"></i></div></div>`).join('')
+    ||'<div class="empty" style="padding:8px">데이터 없음</div>';
 }
 
-/* ══════════ 조작 ══════════ */
+/* ══════ 내보내기 (신고 보조자료 보관) ══════ */
+function csvEsc(v){v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function toCSV(rows){return '\uFEFF'+rows.map(r=>r.map(csvEsc).join(',')).join('\r\n');}
+function download(name,content,mime){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:mime||'text/csv;charset=utf-8'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+function dsSubul(mk){
+  const sum=subulSummary(mk);
+  const head=[['증평탁주 주류 수불상황표'],['대상 월',mk],['작성일',fmtDate(simT)],[],
+    ['제품','전월이월','생산입고','반품입고','판매출고','폐기출고','월말재고','재고 환산(L)']];
+  const agg=Object.keys(PRODUCTS).map(p=>{const r=sum[p];
+    const end=r.open+r.in+r.rt-r.out-r.ds-r.etc;
+    return [p,r.open,r.in,r.rt,r.out,r.ds,end,(end*PRODUCTS[p].size).toFixed(1)];});
+  const det=[[],['[명세]'],['일시','전표번호','구분','제품','수량(병)','환산(L)','처리 후 재고'],
+    ...subul.filter(r=>monthKey(r.d)===mk).map(r=>[fmtDate(r.d)+' '+fmtD(r.d).split(' ')[1],r.doc||'',r.type,r.product,r.qty,r.liters,r.stock])];
+  return [...head,...agg,...det];
+}
+function dsDiary(mk){
+  return [['증평탁주 생산일지'],['대상 월',mk],[],
+    ['일시','배치','전표번호','내용'],
+    ...diary.filter(r=>monthKey(r.d)===mk).map(r=>[fmtDate(r.d)+' '+fmtD(r.d).split(' ')[1],r.batch,r.doc||'',r.text])];
+}
+function dsSales(mk){
+  return [['증평탁주 매출·반품 대장'],['대상 월',mk],[],
+    ['일시','전표번호','구분','거래처','제품','수량','단가','금액'],
+    ...sales.filter(r=>monthKey(r.d)===mk).map(r=>[fmtDate(r.d),r.doc,r.kind,r.client,r.product,r.qty,r.unit,r.amount])];
+}
+function dsEnv(mk){
+  const rows=[['증평탁주 환경·발효 기록'],['대상 월',mk],[],
+    ['[실별 온도]'],['일시','발효실℃','포장실℃','창고℃'],
+    ...envLog.filter(r=>monthKey(r.t)===mk).map(r=>[fmtDate(r.t)+' '+fmtD(r.t).split(' ')[1],r.brew,r.pack,r.store]),
+    [],['[탱크 산도·품온]'],['일시','배치','산도','품온℃','출처']];
+  batches.forEach(b=>(tankLog[b.id]||[]).filter(l=>monthKey(l.t)===mk).forEach(l=>
+    rows.push([fmtDate(l.t)+' '+fmtD(l.t).split(' ')[1],b.id,l.acid,l.temp,l.src])));
+  return rows;
+}
+function dsInv(){
+  return [['증평탁주 재고 현황'],['기준일',fmtDate(simT)],[],
+    ['[완제품]'],['제품','수량(병)','환산(L)','원가평가액'],
+    ...Object.keys(PRODUCTS).map(p=>[p,fg[p],(fg[p]*PRODUCTS[p].size).toFixed(1),fg[p]*PRODUCTS[p].cost]),
+    [],['[자재]'],['자재','수량','단위'],
+    ...Object.keys(MATS).map(m=>[m,inv[m],MATS[m][1]])];
+}
+async function exportXLSX(mk){
+  try{
+    if(!window.XLSX){
+      await new Promise((res,rej)=>{const s=document.createElement('script');
+        s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        s.onload=res;s.onerror=rej;document.head.appendChild(s);
+        setTimeout(rej,8000);});
+    }
+    const wb=XLSX.utils.book_new();
+    [['수불상황표',dsSubul(mk)],['생산일지',dsDiary(mk)],['매출반품',dsSales(mk)],['환경기록',dsEnv(mk)],['재고',dsInv()]]
+      .forEach(([n,rows])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),n));
+    XLSX.writeFile(wb,`증평탁주_신고보조_${mk}.xlsx`);
+    feed(`📁 ${mk} 엑셀 저장 완료 (5개 시트)`);
+  }catch(e){
+    feed('⚠ 엑셀 라이브러리 로드 실패 — CSV로 저장합니다');
+    exportCSVAll(mk);
+  }
+}
+function exportCSVAll(mk){
+  download(`증평탁주_수불상황표_${mk}.csv`,toCSV(dsSubul(mk)));
+  setTimeout(()=>download(`증평탁주_생산일지_${mk}.csv`,toCSV(dsDiary(mk))),350);
+  setTimeout(()=>download(`증평탁주_매출반품_${mk}.csv`,toCSV(dsSales(mk))),700);
+  setTimeout(()=>download(`증평탁주_환경기록_${mk}.csv`,toCSV(dsEnv(mk))),1050);
+  setTimeout(()=>download(`증평탁주_재고_${fmtDate(simT)}.csv`,toCSV(dsInv())),1400);
+}
+function backupJSON(){
+  download(`증평탁주_백업_${fmtDate(simT)}.json`,JSON.stringify(snapshot(),null,1),'application/json');
+  feed('💾 전체 백업 저장 (복원: 내보내기 탭)');
+}
+function restoreJSON(file){
+  const rd=new FileReader();
+  rd.onload=()=>{try{
+    const s=JSON.parse(rd.result);applySnapshot(s);save();
+    feed('✅ 백업 복원 완료');refreshHUD();renderErp();
+  }catch(e){feed('⚠ 복원 실패: 올바른 백업 파일이 아니에요');}};
+  rd.readAsText(file);
+}
+function renderExp(){
+  const ms=monthsAvail();const mk=eMonth&&ms.includes(eMonth)?eMonth:ms[ms.length-1];
+  ebody.innerHTML=`
+    <div class="sub" style="margin-bottom:12px;line-height:1.7">신고·보관용 자료를 파일로 저장합니다. 인터넷 연결 시 <b>엑셀(5개 시트)</b>, 오프라인이면 자동으로 <b>CSV(한글 엑셀 호환)</b>로 저장돼요.<br>
+    <span style="color:var(--faint)">※ 국세청 주류 수불상황표·식약처 생산실적 등 실제 신고 양식은 관할·연도별로 다를 수 있어, 본 자료는 근거 장부(보조부)로 사용하고 제출 전 세무대리인/관할 확인을 권장합니다.</span></div>
+    <div class="field" style="max-width:200px;margin-bottom:12px"><label>대상 월</label>
+      <select id="xMon">${ms.map(m=>`<option ${m===mk?'selected':''}>${m}</option>`).join('')}</select></div>
+    <div class="exp-grid">
+      <div class="exp-card"><b>📗 통합 엑셀</b><p>수불상황표·생산일지·매출반품·환경기록·재고 5개 시트 한 파일</p>
+        <button class="btn-primary" onclick="exportXLSX(xMon.value)">XLSX 저장</button></div>
+      <div class="exp-card"><b>📄 수불상황표</b><p>월 집계(이월/입출고/기말/환산L) + 전표 명세</p>
+        <button class="btn-ghost" onclick="download('증평탁주_수불상황표_'+xMon.value+'.csv',toCSV(dsSubul(xMon.value)))">CSV</button></div>
+      <div class="exp-card"><b>📄 생산일지</b><p>담금·발효 실측·병입 기록 (배치/전표 단위)</p>
+        <button class="btn-ghost" onclick="download('증평탁주_생산일지_'+xMon.value+'.csv',toCSV(dsDiary(xMon.value)))">CSV</button></div>
+      <div class="exp-card"><b>📄 매출·반품 대장</b><p>거래처·전표별 판매/반품 명세</p>
+        <button class="btn-ghost" onclick="download('증평탁주_매출반품_'+xMon.value+'.csv',toCSV(dsSales(xMon.value)))">CSV</button></div>
+      <div class="exp-card"><b>📄 환경·발효 기록</b><p>실별 온도 + 탱크 산도/품온 (실측·IoT 표기)</p>
+        <button class="btn-ghost" onclick="download('증평탁주_환경기록_'+xMon.value+'.csv',toCSV(dsEnv(xMon.value)))">CSV</button></div>
+      <div class="exp-card"><b>💾 전체 백업 / 복원</b><p>모든 데이터 JSON 저장 · 기기 이동 시 복원</p>
+        <div class="row2"><button class="btn-ghost" onclick="backupJSON()">백업</button>
+        <label class="btn-ghost" style="text-align:center;cursor:pointer">복원<input type="file" accept=".json" style="display:none" onchange="restoreJSON(this.files[0])"></label></div></div>
+    </div>`;
+}
+
+/* ══════ 설정 (IoT) ══════ */
+btnSet.onclick=()=>{
+  modal(`<h3>⚙ 설정</h3>
+    <div class="h4" style="margin:0">🖼 배경 이미지 (고품질 렌더)</div>
+    <div class="sub">GPT 등으로 생성한 양조장 렌더 이미지를 업로드하면 그 위에 실시간 데이터를 겹쳐 표시합니다. 아래 버튼으로 생성용 프롬프트를 복사해 쓰세요.</div>
+    <div class="row2">
+      <label class="btn-primary" style="text-align:center;cursor:pointer">이미지 업로드<input type="file" accept="image/*" style="display:none" onchange="setBgFile(this.files[0])"></label>
+      <button class="btn-ghost" onclick="clearBg()">기본 그래픽</button></div>
+    <button class="btn-ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText(GPT_BG_PROMPT).then(()=>feed('📋 GPT 프롬프트 복사됨')).catch(()=>{});bgPrm.style.display='block'">GPT 생성 프롬프트 복사/보기</button>
+    <textarea id="bgPrm" style="display:none;width:100%;height:90px;font-size:.72rem;background:#f7f3ea;border:1px solid var(--line);border-radius:10px;padding:8px;color:var(--dim)">${GPT_BG_PROMPT}</textarea>
+    <div class="row2">
+      <div class="field"><label>가로 보정</label><input type="range" min="-400" max="400" value="${bgCal.x}" oninput="bgCal.x=+this.value;idb.set('bgcal',bgCal)"></div>
+      <div class="field"><label>세로 보정</label><input type="range" min="-400" max="400" value="${bgCal.y}" oninput="bgCal.y=+this.value;idb.set('bgcal',bgCal)"></div>
+      <div class="field"><label>배율</label><input type="range" min="60" max="160" value="${bgCal.s*100}" oninput="bgCal.s=this.value/100;idb.set('bgcal',bgCal)"></div></div>
+    <hr style="border:none;border-top:1px solid var(--line)">
+    <div class="h4" style="margin:0">📡 환경 데이터 연동</div>
+    <div class="sub">온·습도/산도 IoT 게이트웨이가 있다면 JSON API 주소를 넣으세요. 30초마다 읽어 실측으로 기록합니다.<br>
+    형식 예: <code style="color:var(--accent2)">{"rooms":{"brew":23.4,"pack":20.1,"store":17.8},"tanks":{"1":{"acid":0.31,"temp":26.2}}}</code><br>
+    비워두면 수동 실측 입력 + 내부 시뮬레이션으로 동작합니다.</div>
+    <div class="field"><label>IoT API URL (선택)</label><input id="ioUrl" value="${iot.url||''}" placeholder="https://…/status.json"></div>
+    <div class="row2"><button class="btn-ghost" onclick="iot={url:'',on:false};save();closeModal();feed('IoT 연동 해제')">해제</button>
+    <button class="btn-primary" id="ioGo">저장</button></div>`);
+  ioGo.onclick=()=>{iot.url=ioUrl.value.trim();iot.on=!!iot.url;save();closeModal();
+    feed(iot.on?'📡 IoT 연동 시작 (30초 주기)':'수동 모드');};
+};
+async function pollIot(){
+  if(!iot.on||!iot.url)return;
+  try{
+    const r=await fetch(iot.url,{cache:'no-store'});const j=await r.json();
+    if(j.rooms){['brew','pack','store'].forEach(k=>{if(typeof j.rooms[k]==='number')rooms[k]=j.rooms[k];});
+      envLog.push({t:simT,brew:rooms.brew,pack:rooms.pack,store:rooms.store});}
+    if(j.tanks)Object.entries(j.tanks).forEach(([tid,v])=>{
+      const t=tanks.find(x=>x.id===+tid);if(!t||!t.batch)return;
+      const b=t.batch;
+      if(typeof v.acid==='number'){b.acidOfs=+(v.acid-acidModel(b.prog)).toFixed(3);b.acid=v.acid;}
+      if(typeof v.temp==='number')b.temp=v.temp;
+      (tankLog[b.id]=tankLog[b.id]||[]).push({t:simT,acid:b.acid,temp:b.temp,src:'iot'});});
+    refreshHUD();
+  }catch(e){/* 조용히 무시 */}
+}
+setInterval(pollIot,30000);
+
+/* ══════ 조작·저장·시작 ══════ */
 const zoneChips=document.getElementById('zoneChips');
-ZONES.forEach(d=>{
-  const c=document.createElement('div');c.className='dept-chip';
+ZONES.forEach(d=>{const c=document.createElement('div');c.className='chip';
   c.innerHTML=`<span class="dot" style="background:${d.color}"></span>${d.name}`;
-  c.onclick=()=>focusOn((d.x0+d.x1)/2,(d.y0+d.y1)/2);
-  zoneChips.appendChild(c);
-});
+  c.onclick=()=>focusOn((d.x0+d.x1)/2,(d.y0+d.y1)/2);zoneChips.appendChild(c);});
 actBrew.onclick=()=>openBrewModal();
 actBottle.onclick=()=>openBottleModal();
 actShip.onclick=()=>openShipModal();
+actReturn.onclick=()=>openReturnModal();
 actStock.onclick=()=>openStockModal();
+actFc.onclick=()=>openErp('fc');
 speedBtn.onclick=()=>{speedIdx=(speedIdx+1)%SPEEDS.length;speedBtn.textContent=SPEEDS[speedIdx].label;};
 hudToggle.onclick=()=>hud.classList.toggle('show');
-btnReset.onclick=()=>{if(confirm('전체 초기화할까요? (장부·재고·배치 모두 삭제)')){localStorage.removeItem('takju_sim');location.reload();}};
-btnGuide.onclick=()=>modal(`<h3>가이드</h3><div class="sub" style="line-height:1.8">
-  🍶 <b>담금</b> — 탱크·용량·발효시간을 정하면 자재(쌀분·입국·물엿)가 소요되고 발효가 시작됩니다.<br>
-  🛢 탱크를 <b>탭</b>하면 산도·품온·진행률을 실시간 확인하고 산도를 일지에 기록할 수 있어요.<br>
-  ⚡ 상단 <b>배속</b>으로 발효를 빨리 돌려볼 수 있습니다 (360×면 120h가 몇십 초).<br>
-  🍾 발효 완료 → <b>병입</b> — 병·뚜껑·박스가 차감되고 수불부에 생산입고가 기록됩니다.<br>
-  🚚 <b>출고·판매</b> — 거래처·단가 입력 시 매출과 공헌이익(실측 원가표 기준)이 집계됩니다.<br>
-  📒 <b>장부</b> — 매출 대시보드 / 주류 수불부 / 생산일지 / 재고 현황.<br>
-  화면은 드래그 이동, 핀치·휠 확대. 모든 데이터는 이 기기에 자동 저장됩니다.</div>
+btnGuide.onclick=()=>modal(`<h3>가이드</h3><div class="sub" style="line-height:1.85">
+  🍶 <b>담금</b> → 재료 자동 차감·전표(BR) 발행, 발효 시작.<br>
+  🛢 탱크 탭 → 산도·품온 실시간 곡선, <b>실측 입력</b>으로 계측값 기록(곡선 보정, ○ 표시).<br>
+  ⚡ 배속으로 발효 빨리 감기 (360×면 120h ≈ 20초).<br>
+  🍾 병입(PR) → 병·뚜껑·박스 차감, 수불부 생산입고.<br>
+  🚚 출고(SL) → 매출·트럭 출발 / ↩ 반품(RT) → 매출 차감 + 재고복귀 or 폐기.<br>
+  📒 ERP 센터 → 대시보드·모니터링·수불상황표(월 집계)·생산일지·매출·재고·<b>내보내기(엑셀/CSV/백업)</b>.<br>
+  ⚙ 설정 → IoT 센서 URL 연동(선택).<br>모든 데이터는 기기에 자동 저장됩니다.</div>
   <button class="btn-primary" onclick="closeModal()">닫기</button>`);
 
-/* 카메라 + 탭 히트 */
 let drag=null,pinch=null;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);
   drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,id:e.pointerId};});
@@ -876,53 +1401,335 @@ cv.addEventListener('pointermove',e=>{
     if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;
     cam.x=drag.cx+dx/cam.z;cam.y=drag.cy+dy/cam.z;}});
 cv.addEventListener('pointerup',e=>{
-  if(drag&&!drag.moved){
-    const hit=hitTest(e.clientX,e.clientY);
-    if(hit)openDetail(hit);
-  }
+  if(drag&&!drag.moved){const hit=hitTest(e.clientX,e.clientY);if(hit)openDetail(hit);}
   drag=null;});
 function hitTest(mx,my){
-  // 탱크
   for(const t of tanks){const p=toScreen(t.x,t.y);
-    if(Math.hypot(mx-p.x,my-(p.y-28*cam.z))<42*cam.z)return{kind:'tank',id:t.id};}
-  // 선반
+    if(Math.hypot(mx-p.x,my-(p.y-29*cam.z))<44*cam.z)return{kind:'tank',id:t.id};}
   for(const n in SHELF_POS){const s=SHELF_POS[n],p=toScreen(s[0],s[1]);
-    if(Math.hypot(mx-p.x,my-(p.y-14*cam.z))<26*cam.z)return{kind:'mat',name:n};}
-  // 팔레트
+    if(Math.hypot(mx-p.x,my-(p.y-16*cam.z))<27*cam.z)return{kind:'mat',name:n};}
   const pp=toScreen(PALLET_POS[0],PALLET_POS[1]);
-  if(Math.hypot(mx-pp.x,my-pp.y)<38*cam.z)return{kind:'pallet'};
+  if(Math.hypot(mx-pp.x,my-pp.y)<40*cam.z)return{kind:'pallet'};
   return null;
 }
 cv.addEventListener('wheel',e=>{e.preventDefault();
-  cam.z=Math.min(2.2,Math.max(.45,cam.z*(e.deltaY<0?1.1:.9)));},{passive:false});
+  cam.z=Math.min(2.2,Math.max(.42,cam.z*(e.deltaY<0?1.1:.9)));},{passive:false});
 cv.addEventListener('touchmove',e=>{
   if(e.touches.length===2){e.preventDefault();
     const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
-    if(pinch)cam.z=Math.min(2.2,Math.max(.45,pinch.z*d/pinch.d));
+    if(pinch)cam.z=Math.min(2.2,Math.max(.42,pinch.z*d/pinch.d));
     else pinch={d,z:cam.z};drag=null;}},{passive:false});
 cv.addEventListener('touchend',()=>pinch=null);
 
-/* ══════════ 저장/복원 ══════════ */
-function save(){
-  localStorage.setItem('takju_sim',JSON.stringify({
-    inv,fg,subul,diary,sales,batchSeq,simT,
-    batches:batches.map(b=>({...b})),
-    tanks:tanks.map(t=>t.batch?t.batch.id:null)}));
+function snapshot(){return{v:3,inv,fg,subul,diary,sales,envLog,tankLog,docSeq,simT,lastEnvSample,rooms,iot,
+  lossLog,matUseLog,batches,tanks:tanks.map(t=>t.batch?t.batch.id:null)};}
+function applySnapshot(s){
+  inv=s.inv;fg=s.fg;subul=s.subul;diary=s.diary;sales=s.sales;
+  envLog=s.envLog||[];tankLog=s.tankLog||{};docSeq=s.docSeq;simT=s.simT;
+  lastEnvSample=s.lastEnvSample||0;rooms=s.rooms||rooms;iot=s.iot||iot;
+  lossLog=s.lossLog||[];matUseLog=s.matUseLog||[];
+  batches=s.batches;
+  tanks.forEach((t,i)=>t.batch=s.tanks[i]!=null?batches.find(b=>b.id===s.tanks[i]):null);
 }
-function load(){
-  try{const s=JSON.parse(localStorage.getItem('takju_sim'));if(!s)return false;
-    inv=s.inv;fg=s.fg;subul=s.subul;diary=s.diary;sales=s.sales;
-    batchSeq=s.batchSeq;simT=s.simT;batches=s.batches;
-    tanks.forEach((t,i)=>t.batch=s.tanks[i]!=null?batches.find(b=>b.id===s.tanks[i]):null);
-    return true;
-  }catch(e){return false;}
+function save(){try{localStorage.setItem('takju_erp',JSON.stringify(snapshot()));}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('takju_erp'));if(!s)return false;
+  applySnapshot(s);return true;}catch(e){return false;}}
+
+
+/* ══════ v3 모듈: 손실대장·사용률·AI 어드바이저·사전예측·배경 이미지 ══════ */
+let lossLog=[]; // {d,type,detail,cost}
+let matUseLog=[]; // {t,k,q}
+function logUse(k,q){matUseLog.push({t:simT,k,q});if(matUseLog.length>600)matUseLog.shift();}
+const DAY=86400000;
+function useRate(k){ // 최근 14일 일평균 소비
+  const since=simT-14*DAY;
+  const u=matUseLog.filter(r=>r.k===k&&r.t>=since).reduce((s,r)=>s+r.q,0);
+  return u/14;
+}
+function sellRate(p){
+  const since=simT-14*DAY;
+  const q=sales.filter(s=>s.product===p&&s.kind==='판매'&&s.d>=since).reduce((s,x)=>s+x.qty,0);
+  return q/14;
+}
+function dumpBatch(id){
+  const b=batches.find(x=>x.id===id);if(!b)return;
+  if(!confirm(`배치 ${b.id} 원액 ${Math.round(b.remain)}L를 전량 폐기할까요?`))return;
+  const L=b.remain;
+  lossLog.push({d:simT,type:'배치 폐기',detail:`${b.id} 원액 ${Math.round(L)}L (${b.reason||'산도 이상'})`,cost:Math.round(L*L_COST)});
+  logDiary(b,`배치 폐기 — 원액 ${Math.round(L)}L 전량 폐기 (사유: ${b.reason||'산도 이상'}) · 손실 ${fmtW(L*L_COST)}`);
+  b.remain=0;b.status='소진';
+  const t=tanks.find(t=>t.id===b.tank);if(t)t.batch=null;
+  feed(`🗑 ${b.id} 폐기 — 손실 ${fmtW(L*L_COST)}`,'diary');
+  closeDetail();refreshHUD();save();
 }
 
-/* ══════════ 시작 ══════════ */
-{const c=iso(GRID.w/2,GRID.h/2-1);cam.x=-c.sx;cam.y=-c.sy;}
-if(innerWidth<=820)cam.z=.62;
+/* ── AI 어드바이저 (규칙 기반 실시간 안내) ── */
+function advise(){
+  const A=[];
+  // ① 이상 탱크 최우선
+  batches.filter(b=>b.status==='이상').forEach(b=>A.push({p:0,ic:'🦠',
+    msg:`T${b.tank} ${b.reason||'산도 이상'} — 검사 후 조기종료/폐기 결정 필요`,
+    cta:'확인',fn:()=>{focusOn(tanks[b.tank-1].x,tanks[b.tank-1].y);openDetail({kind:'tank',id:b.tank});}}));
+  // ② 발효 완료/임박 → 병입 (병 자재 체크 포함)
+  batches.filter(b=>b.status==='완료'||b.status==='병입중').forEach(b=>A.push({p:1,ic:'🍾',
+    msg:`${b.id} 병입 대기 (${Math.round(b.remain)}L) — 지금 병입하세요`,cta:'병입',fn:()=>openBottleModal(b.id)}));
+  batches.filter(b=>b.status==='발효중'&&(b.targetH-(simT-b.startT)/3600000)<12).forEach(b=>{
+    const need17=Math.floor(b.remain/1.7);
+    if(inv['병 1.7L']<Math.min(need17,60))A.push({p:1,ic:'⏳',
+      msg:`T${b.tank} 12h 내 완료 예정인데 병 1.7L가 ${fmt(inv['병 1.7L'])}병뿐 — 병 선입고 권장`,
+      cta:'입고',fn:()=>openStockModal('병 1.7L')});
+    else A.push({p:2,ic:'⏳',msg:`T${b.tank} 발효 12h 내 완료 예정 — 병입 라인 준비`,cta:null,fn:null});});
+  // ③ 자재 소진 예측 (소비율 기반 발주 제안)
+  Object.keys(MATS).forEach(k=>{
+    const r=useRate(k);
+    if(inv[k]<=MATS[k][2]){
+      const rec=Math.max(MATS[k][0],Math.ceil(r*14));
+      A.push({p:1,ic:'📦',msg:`${k} 부족 (${fmt(inv[k])}${MATS[k][1]}) — ${fmt(rec)}${MATS[k][1]} 발주 제안`,
+        cta:'입고',fn:()=>openStockModal(k)});
+    }else if(r>0&&inv[k]/r<4){
+      A.push({p:2,ic:'📉',msg:`${k} 약 ${Math.floor(inv[k]/r)}일 내 소진 예상 — 발주 검토`,
+        cta:'입고',fn:()=>openStockModal(k)});}});
+  // ④ 제품 품절 예측 → 담금/병입 제안
+  Object.keys(PRODUCTS).forEach(p=>{
+    const r=sellRate(p);if(!r)return;
+    const days=fg[p]/r;
+    if(days<5){
+      const src=batches.find(b=>(b.status==='완료'||b.status==='병입중')&&b.type===(p.includes('인삼')?'인삼':'생'));
+      if(src)A.push({p:1,ic:'🔥',msg:`${p} 약 ${Math.max(0,Math.floor(days))}일 내 품절 예상 — ${src.id}에서 병입 권장`,
+        cta:'병입',fn:()=>openBottleModal(src.id)});
+      else if(tanks.some(t=>!t.batch))A.push({p:2,ic:'🔥',
+        msg:`${p} ${Math.max(0,Math.floor(days))}일 내 품절 예상 — 새 담금 필요 (발효 5일 소요)`,
+        cta:'담금',fn:()=>openBrewModal()});}});
+  // ⑤ 출고 준비 (재고 있고 오늘 판매 0)
+  const today=fmtDate(simT);
+  const soldToday=sales.some(s=>s.kind==='판매'&&fmtDate(s.d)===today);
+  const tot=Object.values(fg).reduce((s,v)=>s+v,0);
+  if(tot>0&&!soldToday)A.push({p:3,ic:'🚚',msg:`완제품 ${fmt(tot)}병 출고 가능 — 오늘 출고 미등록`,cta:'출고',fn:()=>openShipModal()});
+  // ⑥ 유휴 탱크
+  const idle=tanks.filter(t=>!t.batch).length;
+  if(idle>=4&&batches.filter(b=>b.status==='발효중').length<=1)
+    A.push({p:3,ic:'🏺',msg:`탱크 ${idle}기 유휴 — 담금으로 생산 능력 활용`,cta:'담금',fn:()=>openBrewModal()});
+  return A.sort((a,b)=>a.p-b.p);
+}
+function updateBanner(){
+  const a=advise().find(x=>x.cta);
+  const el=document.getElementById('advBanner');
+  if(!a){el.classList.remove('show');return;}
+  el.classList.add('show');
+  abIc.textContent=a.ic;
+  abTxt.innerHTML=`<b>AI 안내</b>${a.msg}`;
+  abCta.textContent=a.cta;
+  abCta.onclick=a.fn;
+}
+
+/* ── 사전예측 시뮬레이터: 14일 프로젝션 ── */
+function forecast(days=14,plan){
+  plan=plan||[]; // [{type:'brew',vol,typ,at(일)} ...] 추가 계획
+  const iss=[];
+  const vinv={...inv},vfg={...fg};
+  const vbat=batches.filter(b=>b.status!=='소진').map(b=>({...b}));
+  plan.forEach(p=>{if(p.type==='brew')vbat.push({id:'PLAN',tank:0,type:p.typ||'생',vol:p.vol,remain:p.vol,
+    startT:simT+p.at*DAY,targetH:p.hours||120,status:'발효중'});});
+  const rates={};Object.keys(PRODUCTS).forEach(p=>rates[p]=sellRate(p));
+  const urates={};Object.keys(MATS).forEach(k=>urates[k]=useRate(k));
+  // 병입 정책: 완료 원액은 판매속도 비중대로 병입한다고 가정
+  const mix=Object.keys(PRODUCTS).filter(p=>rates[p]>0);
+  for(let d=1;d<=days;d++){
+    const t=simT+d*DAY;
+    // 발효 완료 도래
+    vbat.forEach(b=>{
+      if(b.status==='발효중'&&(t-b.startT)/3600000>=b.targetH){
+        b.status='완료';
+        // 완료 시점 병 자재 체크
+        const need=Math.floor(b.remain/1.7);
+        if(vinv['병 1.7L']<Math.min(need,100)&&vinv['병 750ml']<Math.min(b.remain/0.75,200))
+          iss.push({lv:'crit',day:d,msg:`D+${d} ${b.id==='PLAN'?'(계획 배치)':b.id} 발효 완료 — 병 재고 부족으로 병입 지연 위험 (병1.7L ${fmt(vinv['병 1.7L'])} / 병750 ${fmt(vinv['병 750ml'])})`});
+        // 가상 병입: 판매 비중대로
+        const use=mix.length?mix:['생 1.7L'];
+        use.forEach(p=>{
+          const P=PRODUCTS[p];
+          if(b.type==='인삼'&&!p.includes('인삼'))return;
+          if(b.type!=='인삼'&&p.includes('인삼'))return;
+          const share=b.remain/use.length;
+          const n=Math.min(Math.floor(share/P.size),vinv[P.bottle]||0);
+          if(n>0){vfg[p]+=n;vinv[P.bottle]-=n;if(P.bottle!=='말통')vinv['뚜껑']-=n;
+            if(P.perBox)vinv['박스']-=Math.ceil(n/P.perBox);b.remain-=n*P.size;}});
+      }});
+    // 일일 판매 차감
+    Object.keys(PRODUCTS).forEach(p=>{
+      if(!rates[p])return;
+      vfg[p]-=rates[p];
+      if(vfg[p]<0&&vfg[p]+rates[p]>=0)
+        iss.push({lv:'crit',day:d,msg:`D+${d} ${p} 품절 예상 (일평균 ${rates[p].toFixed(1)}병 판매) — 병입/담금 선행 필요`});});
+    // 자재 소진
+    Object.keys(MATS).forEach(k=>{
+      if(!urates[k])return;
+      vinv[k]-=urates[k];
+      if(vinv[k]<0&&vinv[k]+urates[k]>=0)
+        iss.push({lv:'warn',day:d,msg:`D+${d} ${k} 소진 예상 — ${fmt(Math.ceil(urates[k]*14))}${MATS[k][1]} 발주 권장`});});
+  }
+  // 원액 공백: 발효중+완료 원액 총량 vs 14일 수요 L
+  const supply=vbat.reduce((s,b)=>s+(b.status!=='소진'?b.remain:0),0);
+  const demandL=Object.keys(PRODUCTS).reduce((s,p)=>s+rates[p]*PRODUCTS[p].size*days,0);
+  if(demandL>0&&supply<demandL*.8)
+    iss.push({lv:'warn',day:0,msg:`14일 수요 ${Math.round(demandL)}L 대비 가용 원액 ${Math.round(supply)}L — 담금 ${Math.ceil((demandL-supply)/800)}회 추가 권장`});
+  if(!iss.length)iss.push({lv:'ok',day:0,msg:`${days}일 내 예측되는 생산·재고 문제가 없습니다`});
+  return iss.sort((a,b)=>(a.lv==='crit'?0:a.lv==='warn'?1:2)-(b.lv==='crit'?0:b.lv==='warn'?1:2)||a.day-b.day);
+}
+function renderForecast(){
+  const iss=forecast(14);
+  const fer=batches.filter(b=>b.status==='발효중');
+  ebody.innerHTML=`
+    <div class="sub" style="margin-bottom:10px">앞으로 <b>14일</b>을 가상 실행해 생산·재고 문제를 사전에 짚어냅니다. 판매·소비 속도는 최근 14일 실적 기준입니다.</div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="lab">발효 중</div><div class="val">${fer.length}기</div></div>
+      <div class="kpi"><div class="lab">가용 원액</div><div class="val">${fmt(batches.filter(b=>b.status!=='소진').reduce((s,b)=>s+b.remain,0))}L</div></div>
+      <div class="kpi"><div class="lab">완제품 총재고</div><div class="val">${fmt(Object.values(fg).reduce((s,v)=>s+v,0))}병</div></div>
+      <div class="kpi"><div class="lab">감지된 이슈</div><div class="val" style="color:${iss.some(i=>i.lv==='crit')?'var(--red)':iss.some(i=>i.lv==='warn')?'var(--accent-d)':'var(--ok)'}">${iss.filter(i=>i.lv!=='ok').length}건</div></div></div>
+    <div class="h4">예측 결과</div>
+    ${iss.map(i=>`<div class="iss ${i.lv==='crit'?'':i.lv}"><b>${i.lv==='crit'?'🚨 위험':i.lv==='warn'?'⚠ 주의':'✅ 양호'}${i.day?` · D+${i.day}`:''}</b>${i.msg}</div>`).join('')}
+    <div class="h4">발효 일정</div>
+    <div class="tbl-wrap"><table><thead><tr><th>배치</th><th>탱크</th><th>종류</th><th>잔량</th><th>완료 예정</th><th>상태</th></tr></thead>
+    <tbody>${batches.filter(b=>b.status!=='소진').map(b=>{
+      const end=b.startT+b.targetH*3600000;
+      return `<tr><td>${b.id}</td><td>T${b.tank}</td><td>${b.type}</td><td class="num">${Math.round(b.remain)}L</td>
+      <td>${b.status==='발효중'?fmtD(end):'—'}</td><td>${b.status}</td></tr>`;}).join('')
+      ||'<tr><td colspan="6" class="empty">진행 중 배치 없음</td></tr>'}</tbody></table></div>`;
+}
+
+/* ── 배경 이미지 모드 (GPT 렌더 플레이트 매핑) ── */
+let bgImg=null,bgCal={x:0,y:0,s:1};
+const idb={
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('takju',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+    r.onsuccess=()=>res(r.result);r.onerror=rej;});},
+  async set(k,v){const db=await this.open();return new Promise((res,rej)=>{
+    const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);
+    tx.oncomplete=res;tx.onerror=rej;});},
+  async get(k){const db=await this.open();return new Promise((res,rej)=>{
+    const rq=db.transaction('kv').objectStore('kv').get(k);
+    rq.onsuccess=()=>res(rq.result);rq.onerror=rej;});},
+  async del(k){const db=await this.open();return new Promise((res,rej)=>{
+    const tx=db.transaction('kv','readwrite');tx.objectStore('kv').delete(k);
+    tx.oncomplete=res;tx.onerror=rej;});}
+};
+async function loadBg(){
+  try{const blob=await idb.get('bg');const cal=await idb.get('bgcal');
+    if(cal)bgCal=cal;
+    if(blob){const im=new Image();im.onload=()=>bgImg=im;
+      im.src=URL.createObjectURL(blob);}}catch(e){}
+}
+loadBg();
+async function setBgFile(file){
+  if(!file)return;
+  await idb.set('bg',file);
+  const im=new Image();im.onload=()=>{bgImg=im;feed('🖼 배경 이미지 적용 — 설정에서 위치·배율 보정 가능');};
+  im.src=URL.createObjectURL(file);
+}
+async function clearBg(){await idb.del('bg');bgImg=null;feed('배경 이미지 제거 — 기본 그래픽으로 전환');}
+function drawBgImage(){
+  // 월드 iso 사각 [(-2,-2)..(w+2,h+3)]에 이미지 맞춤
+  const tl=toScreen(-2,GRID.h+3), tr=toScreen(GRID.w+2,-2); // iso에서 좌우 극점
+  const left=toScreen(-2,GRID.h+3).x, right=toScreen(GRID.w+2,-2).x;
+  const top=toScreen(-2,-2).y, bottom=toScreen(GRID.w+2,GRID.h+3).y;
+  const w=(right-left)*bgCal.s, hgt=w*bgImg.height/bgImg.width;
+  ctx.fillStyle='#a8c49b';ctx.fillRect(0,0,innerWidth,innerHeight);
+  ctx.drawImage(bgImg,left+bgCal.x*cam.z,top+bgCal.y*cam.z,w,hgt);
+}
+function drawTankOverlay(t){
+  const p=toScreen(t.x,t.y),z=cam.z,st=tankStatus(t);
+  ctx.strokeStyle=st.col;ctx.lineWidth=2.6*z;
+  ctx.beginPath();ctx.ellipse(p.x,p.y,36*z,14*z,0,0,7);ctx.stroke();
+  if(t.batch){
+    const b=t.batch,bw=46*z;
+    ctx.fillStyle='rgba(255,255,255,.92)';roundRect(p.x-bw/2,p.y+8*z,bw,6*z,3*z);ctx.fill();
+    ctx.fillStyle=st.col;roundRect(p.x-bw/2+1.5*z,p.y+9.5*z,(bw-3*z)*(b.remain/b.vol),3*z,1.5*z);ctx.fill();
+  }
+  const name=t.batch?`T${t.id} ${t.batch.type==='인삼'?'인삼':'생'} ${Math.round(t.batch.remain)}L${t.batch.temp?` · ${t.batch.temp}℃`:''}`:`T${t.id}`;
+  pill(p.x,p.y-64*cam.z,`${name} · ${st.txt}`,st.col);
+}
+/* render 재정의: 배경 이미지 모드 분기 */
+function render(){
+  if(bgImg){
+    drawBgImage();
+    tanks.forEach(t=>drawTankOverlay(t));
+    Object.keys(SHELF_POS).forEach(n=>{const s=SHELF_POS[n],p=toScreen(s[0],s[1]);
+      const low=inv[n]<=MATS[n][2];
+      pill(p.x,p.y-10*cam.z,`${n} ${fmt(inv[n])}${MATS[n][1]}`,low?'#d64545':'#3aa96c');});
+    const pp=toScreen(PALLET_POS[0],PALLET_POS[1]);
+    pill(pp.x,pp.y,`완제품 ${fmt(Object.values(fg).reduce((s,v)=>s+v,0))}병`,'#e8a13c');
+    if(Date.now()<bottlingAnim){const m=toScreen((CONVEYOR.x0+CONVEYOR.x1)/2,CONVEYOR.y);
+      pill(m.x,m.y-30*cam.z,'병입 라인 가동 중','#3f7fd6');}
+    drawTruck();
+  }else{
+    drawGround();drawFloor();drawExtras();drawWalls();
+    const items=[];
+    tanks.forEach(t=>items.push({y:t.y,f:()=>drawTank(t)}));
+    items.push({y:CONVEYOR.y,f:drawConveyor});
+    items.push({y:PALLET_POS[1],f:drawPallet});
+    Object.keys(SHELF_POS).forEach(n=>items.push({y:SHELF_POS[n][1],f:()=>drawShelf(n)}));
+    TREES.forEach(t=>items.push({y:t[1],f:()=>drawTree(t[0],t[1])}));
+    workers.forEach(w=>items.push({y:w.y+.01,f:()=>drawWorker(w)}));
+    items.push({y:ROAD_Y,f:drawTruck});
+    items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
+  }
+  requestAnimationFrame(render);
+}
+/* 페인트 모드 디테일 강화: 울타리·화단·지게차·드럼 */
+function drawExtras(){
+  const z=cam.z;
+  // 울타리 (부지 동/남 가장자리)
+  ctx.strokeStyle='#9b8b74';ctx.lineWidth=2*z;
+  const fence=(x0,y0,x1,y1,n)=>{
+    for(let i=0;i<=n;i++){const t=i/n,p=toScreen(x0+(x1-x0)*t,y0+(y1-y0)*t);
+      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x,p.y-12*z);ctx.stroke();}
+    const a=toScreen(x0,y0),b=toScreen(x1,y1);
+    ctx.beginPath();ctx.moveTo(a.x,a.y-10*z);ctx.lineTo(b.x,b.y-10*z);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(a.x,a.y-5*z);ctx.lineTo(b.x,b.y-5*z);ctx.stroke();};
+  fence(29.6,0.6,29.6,17,14);
+  // 화단
+  [[2,16.5],[4.5,16.5]].forEach(([fx,fy])=>{
+    const p=toScreen(fx,fy);
+    ctx.fillStyle='#7d6a52';roundRect(p.x-20*z,p.y-8*z,40*z,12*z,3*z);ctx.fill();
+    for(let i=0;i<5;i++){ctx.fillStyle=['#e26d8f','#f2c26b','#e26d8f','#fff','#f2c26b'][i];
+      ctx.beginPath();ctx.arc(p.x-14*z+i*7*z,p.y-8*z,2.6*z,0,7);ctx.fill();}});
+  // 지게차 (창고 앞)
+  {const p=toScreen(19,15.6);
+    ctx.fillStyle='rgba(0,0,0,.15)';ctx.beginPath();ctx.ellipse(p.x,p.y+2*z,16*z,5*z,0,0,7);ctx.fill();
+    ctx.fillStyle='#e8a13c';roundRect(p.x-10*z,p.y-16*z,18*z,13*z,3*z);ctx.fill();
+    ctx.fillStyle='#3a352c';roundRect(p.x-8*z,p.y-24*z,10*z,9*z,2*z);ctx.fill();
+    ctx.fillStyle='#c9c9cf';ctx.fillRect(p.x+9*z,p.y-18*z,2.4*z,16*z);
+    ctx.fillRect(p.x+9*z,p.y-4*z,8*z,2.2*z);
+    ctx.fillStyle='#26262c';
+    ctx.beginPath();ctx.arc(p.x-6*z,p.y-1*z,3.6*z,0,7);ctx.arc(p.x+5*z,p.y-1*z,3.6*z,0,7);ctx.fill();}
+  // 파란 드럼통 (포장실 구석)
+  [[26.8,7.6],[27.6,7.2]].forEach(([dx,dy])=>{
+    const p=toScreen(dx,dy);
+    ctx.fillStyle='#2b5fae';roundRect(p.x-5*z,p.y-14*z,10*z,14*z,3*z);ctx.fill();
+    ctx.fillStyle='#3f7fd6';ctx.beginPath();ctx.ellipse(p.x,p.y-14*z,5*z,2*z,0,0,7);ctx.fill();});
+}
+/* 탱크 돔 상단 강화 */
+const _drawTank=drawTank;
+drawTank=function(t){
+  _drawTank(t);
+  const p=toScreen(t.x,t.y),z=cam.z,rx=34*z,H=58*z;
+  // 돔
+  const g=ctx.createLinearGradient(p.x-rx,0,p.x+rx,0);
+  g.addColorStop(0,'#a7adbb');g.addColorStop(.4,'#f4f6fa');g.addColorStop(1,'#9298a8');
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.ellipse(p.x,p.y-H,rx,rx*.42,0,Math.PI,0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(80,86,100,.3)';ctx.lineWidth=1.2*z;
+  ctx.beginPath();ctx.ellipse(p.x,p.y-H,rx,13*z,0,0,Math.PI);ctx.stroke();
+  ctx.fillStyle='#c9cfdb';ctx.beginPath();ctx.arc(p.x,p.y-H-rx*.42,3.4*z,0,7);ctx.fill();
+};
+
+/* GPT 배경 생성 프롬프트 */
+const GPT_BG_PROMPT=`Isometric 3D render of a small Korean makgeolli (rice wine) brewery compound, viewed from the standard isometric game angle (45° rotated, ~30° elevation, orthographic feel). Layout requirements: LEFT HALF = open fermentation yard with SIX large stainless steel fermentation tanks with dome tops arranged in 2 rows of 3; RIGHT-TOP = bottling area with a long conveyor line running left-to-right and small filling machines; RIGHT-BOTTOM = warehouse zone with wooden crate racks on a blue epoxy floor and a yellow forklift; a two-lane asphalt road runs along the bottom edge with a small white delivery truck; grass, hedges, low fences and flower beds around the compound; warm morning sunlight, soft shadows, photorealistic miniature diorama style like a management simulation game. IMPORTANT: absolutely no text, no labels, no UI, no people close-ups, no watermark. Wide 16:10 aspect ratio, the whole compound fully visible with margins.`;
+
+{const c=iso(GRID.w/2,GRID.h/2-2);cam.x=-c.sx;cam.y=-c.sy;}
+if(innerWidth<=840)cam.z=.6;
 if(!load())feed('🍶 "담금"으로 첫 배치를 시작해 보세요');
-refreshHUD();render();stepWorkers();
+refreshHUD();render();stepAnim();
 setInterval(tick,1000);
 
 </script>
